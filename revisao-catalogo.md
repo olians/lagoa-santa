@@ -1,10 +1,14 @@
 # Revisão do catálogo — 22/12/2026
 
-1.922 registros preservados. 800 fichas visíveis, 394 com foto e Instagram. 18 consolidações preservam os IDs e redirecionam links/favoritos. 10 cadastros voltaram à busca com aviso de funcionamento pendente. As demais suspeitas de fechamento ficam ocultas temporariamente, sujeitas a confirmação. Nenhuma visita presencial realizada.
+1.922 registros preservados. 800 fichas visíveis, 435 com foto e Instagram. 18 consolidações preservam os IDs e redirecionam links/favoritos. 10 cadastros voltaram à busca com aviso de funcionamento pendente. As demais suspeitas de fechamento ficam ocultas temporariamente, sujeitas a confirmação. Nenhuma visita presencial realizada.
+
+## Instagram das 200 fichas • 22/12/2026
+
+Foram publicados 41 perfis com foto. O guia tem 513 fichas com Instagram e 435 com foto e Instagram. Consulte a [lista de pendências e perfis publicados](retomada-instagram.md). A tabela abaixo registra o momento da seleção, antes desta pesquisa.
 
 ## Seleção de 200 fichas sem Instagram • 22/12/2026
 
-Das 1.263 fichas visíveis sem Instagram fora de Alimentação, 200 continuam no guia e 1.063 foram ocultadas temporariamente. As outras 600 fichas visíveis e os 59 registros já arquivados foram preservados. A seleção atual tem 472 links de Instagram e 394 fichas com foto e Instagram. As contagens nas revisões anteriores são históricas.
+Das 1.263 fichas visíveis sem Instagram fora de Alimentação, 200 continuam no guia e 1.063 foram ocultadas temporariamente. As outras 600 fichas visíveis e os 59 registros já arquivados foram preservados. Na data da seleção havia 472 links de Instagram e 394 fichas com foto e Instagram. As contagens nas revisões anteriores são históricas.
 
 Não há dados comparáveis de faturamento ou equipe. A seleção considera a confiança do registro no Overture, endereço com ponto no mapa, telefone, WhatsApp, página com referência local, marca e fontes complementares. Categorias e segmentos com menor cobertura receberam peso adicional. A revisão priorizou algumas redes com unidades identificadas e negócios locais documentados, evitando possíveis duplicidades e endereços conflitantes. A triagem não confirma o funcionamento de cada empresa.
 
