@@ -18,7 +18,7 @@ async function run(){
   for(const [width,height] of [[320,700],[360,740],[390,844],[412,915],[768,1024],[1024,768],[1440,900],[390,420]]){
    const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"});
    const page=await context.newPage();const errors=[];
-   page.on("pageerror",err=>errors.push(err.message));
+   page.on("pageerror",err=>errors.push(err.stack||err.message));
    await page.goto(url);await page.locator("body[data-screen=home]").waitFor();
    const visible=async s=>assert(await page.locator(s).isVisible(),s+" deve estar visível");
    const inside=async s=>{

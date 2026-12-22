@@ -315,7 +315,7 @@ function capa(d) {
 function item(d, meta=null) {
   const [k, color] = symbol(d);
   return '<button class="item '+(sel===d.id?"selected":"")+'" data-id="'+esc(d.id)+'"'+(sel===d.id?' aria-current="true"':"")+'><i style="--pin:'+color+'">'+icon(k)+capa(d)+'</i><span class="item-copy"><b>'+esc(d.nome)+digitalPresenceBadge(d)+'</b><small class="item-category">'+esc(d.subcategoria||d.categoria||"Categoria não informada")+distance(d)+'</small>'+reviewNote(d)+'<small class="address">'+(d.latitude?icon("pin"):"")+locationSummary(d)+(d.endereco&&CatalogoQualidade.state(d,"endereco").estado!=="confirmado"?" · a confirmar":"")+'</small>'+hoursSummary(d)+
-    (meta?.notes.length?'<small class="intent-note">'+meta.notes.map(esc).join(" · ")+'</small>':"")+
+    (meta?.notes?.length?'<small class="intent-note">'+meta.notes.map(esc).join(" · ")+'</small>':"")+
     '</span>'+icon("chevron")+'</button>';
 }
 
@@ -1184,7 +1184,7 @@ function card(d) {
   if (more.length)
     $("detail").insertAdjacentHTML(
       "beforeend",
-      "<h3>Outras opções no segmento</h3>" + more.map(item).join(""),
+      "<h3>Outras opções no segmento</h3>" + more.map(d=>item(d)).join(""),
     );
   $("save").onclick=()=>toggleSaved(d.id);
   $("send").onclick = () => share(d.id);
