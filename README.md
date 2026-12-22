@@ -2,7 +2,7 @@
 
 Guia independente de comércio, serviços e turismo de Lagoa Santa, MG.
 
-A edição web reúne 1.863 fichas visíveis (167 com selo azul) da base original de 21/12/2026, com revisões posteriores. Confirme endereço, horário e disponibilidade com cada estabelecimento. O guia não exige conta e não usa analytics. As preferências ficam no navegador. A localização é opcional.
+A edição web reúne 1.863 fichas visíveis (184 com selo azul) da base original de 21/12/2026, com revisões posteriores. Confirme endereço, horário e disponibilidade com cada estabelecimento. O guia não exige conta e não usa analytics. As preferências ficam no navegador. A localização é opcional.
 
 ## Como testar
 
