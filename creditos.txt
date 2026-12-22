@@ -426,3 +426,6 @@ IBGE • Mapa municipal estatístico | https://geoftp.ibge.gov.br/cartas_e_mapas
 IBGE • Faces de logradouros 2022 | https://geoftp.ibge.gov.br/recortes_para_fins_estatisticos/malha_de_setores_censitarios/censo_2022/base_de_faces_de_logradouros_versao_2022_censo_demografico/shp/MG_faces_de_logradouros_2022_shp.zip
 IBGE • Distritos 2022 | https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/distritos/shp/UF/MG_distritos_CD2022.zip
 IBGE • Bairros 2022 | https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/bairros/shp/UF/MG_bairros_CD2022.zip
+
+Fotos de perfil de empresas
+As fotos de perfil exibidas em alguns cadastros são das respectivas empresas, obtidas de seus perfis públicos no Instagram e exibidas apenas para identificação no guia. A empresa que quiser a remoção da sua foto pode solicitar pelo canal de correção do site.

@@ -295,6 +295,11 @@ function resultRow(d) {
   const wa=/^\+55\d{10,11}$/.test(d.whatsapp)?'<a target="_blank" rel="noopener noreferrer" href="https://wa.me/'+d.whatsapp.slice(1)+'" aria-label="WhatsApp de '+esc(d.nome)+'">WhatsApp</a>':"";
   return '<div class="resultRow">'+item(d)+(phone||wa?'<div class="quick">'+phone+wa+'</div>':'')+'</div>';
 }
+function capa(d) {
+  return d.capa
+    ? '<img class="capa" src="' + esc(d.capa) + '" alt="Foto de perfil de ' + esc(d.nome) + '" loading="lazy" onerror="this.remove()">'
+    : "";
+}
 function item(d) {
   const [k, color] = symbol(d);
   return (
@@ -306,6 +311,7 @@ function item(d) {
     color +
     '">' +
     icon(k) +
+    capa(d) +
     "</i><span><small>" +
     esc(d.subcategoria) +
     distance(d) +
@@ -1281,10 +1287,11 @@ function card(d) {
     : "";
   const [glyph, color] = symbol(d);
   show(
-    '<i class="heroicon" style="--pin:' +
+    '<i class="heroicon' + (d.capa ? " hascapa" : "") + '" style="--pin:' +
       color +
       '">' +
       icon(glyph) +
+      capa(d) +
       "</i><small>" +
       esc(d.categoria) +
       "</small><h2>" +
