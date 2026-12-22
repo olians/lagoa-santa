@@ -2067,3 +2067,18 @@ summary {
 
 .item .review-note, #detail .review-note {display:block;color:#825100;font-weight:700;font-size:12px;margin:3px 0;line-height:1.35}
 .dark .item .review-note, .dark #detail .review-note {color:#ffd184}
+
+/* Transparência e solicitações */
+.guide-footer{margin:20px 0 12px;padding:14px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.guide-footer p{margin:0 0 7px;line-height:1.45}
+.legal-links{display:flex;flex-wrap:wrap;align-items:center;gap:3px 15px;margin:8px 0}
+.legal-links a,#detail .legal-links a{min-height:44px;display:inline-flex;align-items:center;color:var(--teal);font-size:13px;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.legal-links a:focus-visible,.seal-explanation a:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+#detail .seal-explanation{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0 14px;background:var(--fog)}
+#detail .seal-explanation p{font-size:13px;line-height:1.4;margin:5px 0 0}
+#detail .seal-explanation a{font-size:13px;color:var(--teal);display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
+#detail .maintain{border:1px solid var(--line);border-radius:12px;padding:12px;margin:13px 0}
+#detail .maintain h3{font-size:14px;margin:0;font-weight:650}
+#detail .maintain .wrap{gap:8px;margin:10px 0}
+#detail .maintain button{padding:10px 12px;min-height:44px;text-align:left;flex:1 1 140px;justify-content:center}
+#detail .source-date,.independent-note{font-size:13px;line-height:1.5;color:var(--muted)}

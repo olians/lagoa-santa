@@ -331,7 +331,7 @@ function reviewNote(d) {
 }
 function verifiedBadge(d) {
   if (!verifiedIds.has(d.id)) return "";
-  const label = "Verificado no guia por ter foto e Instagram";
+  const label = "Presença digital identificada: imagem e Instagram cadastrados; não é certificação";
   return ' <svg class="verified" viewBox="0 0 24 24" role="img" aria-label="'+label+'"><title>'+label+'</title>'+
     '<path fill="currentColor" stroke="none" d="M12 0l3.1 2.1 3.7.1 1.2 3.6 3 2.2-1 4 1 4-3 2.2-1.2 3.6-3.7.1L12 24l-3.1-2.1-3.7-.1L4 18.2 1 16l1-4-1-4 3-2.2 1.2-3.6 3.7-.1Z"/>'+
     '<path d="M6.8 12.3l3.4 3.4 7-7.4" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1341,7 +1341,7 @@ function card(d) {
       esc(d.categoria) +
       "</small><h2>" +
       esc(d.nome) + verifiedBadge(d) +
-      "</h2>" + reviewNote(d) + (verifiedIds.has(d.id) ? '<small class="verified-note">Verificado no guia · Foto e Instagram cadastrados</small>' : '') + "<p>" +
+      "</h2>" + reviewNote(d) + (verifiedIds.has(d.id) ? '<div class="seal-explanation"><small class="verified-note">Presença digital identificada</small><p>Imagem e Instagram cadastrados. Não é certificação de qualidade, autenticação, parceria ou confirmação do funcionamento.</p><a href="./termos.html#selo">Entenda o selo azul</a></div>' : '') + "<p>" +
       esc(d.descricao) +
       "</p>" +
       esc(addr(d)) +
@@ -1380,7 +1380,7 @@ function card(d) {
         .join("") +
       '</dl></details><div class="row wrap"><button id="save">' +
       (fav.has(d.id) ? "♥ Salvo" : "♡ Salvar") +
-      '</button><button id="send">Compartilhar</button><button id="edit">Sugerir correção</button></div><small>Fontes · ' +
+      '</button><button id="send">Compartilhar</button></div><section class="maintain" aria-label="Gerenciar esta ficha"><h3>Informações incorretas? Você é responsável por este negócio?</h3><div class="row wrap"><button id="edit">Solicitar correção</button><button id="removeFicha">Solicitar remoção</button><button id="own">Atualizar meu cadastro</button></div><small>Solicitações gratuitas, analisadas por e-mail.</small></section><small>Fontes · ' +
       esc(d.origem === "meta" ? "Meta via Overture" : d.origem) +
       '</small><div class="row wrap">' +
       (d.fontes||"")
@@ -1388,7 +1388,7 @@ function card(d) {
         .map((u, i) => action(u, "Fonte " + (i + 1)))
         .join("") +
       action(d.capa_fonte, "Fonte da imagem") +
-      "</div>",
+      "</div>" + (d.verificacao ? '<p class="source-date">Dados consultados em ' + esc(d.verificacao.split("-").reverse().join("/")) + '. Confirme diretamente com o estabelecimento.</p>' : '') + '<div class="legal-links"><a href="./termos.html">Termos de uso</a><a href="./privacidade.html">Privacidade</a></div>', 
   );
   if (d.latitude) {
     const pinpoint = document.createElement("button");
@@ -1444,7 +1444,9 @@ function card(d) {
     }
   };
   $("send").onclick = () => share(d.id);
-  $("edit").onclick = () => suggest(d);
+  $("edit").onclick = () => suggest(d,"correcao");
+  $("removeFicha").onclick = () => suggest(d,"remocao");
+  $("own").onclick = () => suggest(d,"atualizacao");
 }
 document.addEventListener("click", (e) => {
   let b = e.target.closest("[data-id]");
@@ -1453,28 +1455,12 @@ document.addEventListener("click", (e) => {
 async function copyValue(value){
   try{await navigator.clipboard.writeText(value);return true}catch{return false}
 }
-function suggest(d) {
-  show('<h2>'+(d?"Corrigir ou remover ficha":"Cadastrar negócio grátis")+'</h2><p>' +
-  (d?esc(d.nome):"Use somente dados comerciais autorizados. Se trabalha em casa, indique apenas a região atendida.")+
-  '</p><form id="request">'+(d?'':'<label>Nome comercial<input name="nome" required maxlength="120"></label><label>Atividade<input name="atividade" required maxlength="100"></label><label>Bairro ou região<input name="regiao" required maxlength="100"></label><label>Contato público<input name="contato" required maxlength="120"></label>')+
-  '<label>Fonte pública ou referência<input name="fonte" required maxlength="300"></label><label>'+(d?'O que deve mudar?':'Observações')+'<textarea id="note" name="observacao" rows="3" maxlength="900" '+(d?'required':'')+'></textarea></label>'+
-  (d?'':'<label><input type="checkbox" required> Tenho autorização para divulgar os dados comerciais.</label>')+
-  '<button class="solid">Revisar solicitação</button></form><p id="feedback" role="status">Nada é enviado automaticamente. Encaminhe a solicitação ao perfil Lagoa Santa 360 no Instagram para revisão.</p><div id="review" hidden><textarea readonly id="summary" rows="7" aria-label="Resumo"></textarea><div class="row wrap"><button id="copyNote">Copiar texto</button><button id="native">Compartilhar</button><button id="download">Baixar solicitação</button></div></div>');
-  $("request").oninput=()=>{$("review").hidden=true;$("feedback").textContent="Revise novamente após editar."};
-  $("request").onsubmit=e=>{
-    e.preventDefault();
-    let obj=Object.fromEntries(new FormData(e.target));
-    if(Object.entries(obj).some(([k,v])=>(k!=="observacao"||d)&&!v.trim())){$("feedback").textContent="Preencha os campos sem usar apenas espaços.";return}
-    const texto=(d?"Correção ou remoção de "+d.nome+" ("+d.id+")":"Cadastro gratuito")+"\n"+Object.entries(obj).filter(([,v])=>v.trim()).map(([k,v])=>k+" — "+v.trim()).join("\n");
-    $("review").hidden=false;$("summary").value=texto;$("summary").focus();
-    $("feedback").textContent="Confira e encaminhe ao perfil Lagoa Santa 360 no Instagram. Ainda não enviado.";
-    $("copyNote").onclick=async()=>{const ok=await copyValue(texto);if(!ok)$("summary").select();$("feedback").textContent=ok?"Copiado. Cole na mensagem ao perfil do guia.":"Copie o texto selecionado manualmente."};
-    $("native").hidden=!navigator.share;
-    $("native").onclick=()=>navigator.share({text:texto}).catch(()=>{$("feedback").textContent="Compartilhamento não concluído. Você pode copiar o texto."});
-    $("download").onclick=()=>{
-      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({id:d?.id||null,texto})],{type:"application/json"}));a.download="sugestao.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
-    };
-  };
+function suggest(d, tipo = "cadastro") {
+  const p = new URLSearchParams({tipo});
+  if(d?.id)p.set("id",d.id);
+  if(d?.nome)p.set("nome",d.nome);
+  // Fragment stays in the browser; fields are not sent as request parameters.
+  location.href="./solicitacao.html#"+p.toString();
 }
 $("join").onclick=()=>suggest();
 function share(id) {
@@ -1581,17 +1567,18 @@ $("theme").onclick = () => setTheme(!document.body.classList.contains("dark"));
 setTheme(get("dark") === 1);
 $("info").onclick = () => {
   show(
-    '<h2>Lagoa Santa 360</h2><div class="groups"><button id="numbers">' +
+    '<h2>Lagoa Santa 360</h2><p class="independent-note">Guia comercial independente, sem vínculo com a Prefeitura de Lagoa Santa, a PPP municipal homônima ou empresas cadastradas.</p><div class="groups"><button id="numbers">' +
       icon("chart") +
       ' Indicadores do guia</button><button id="insert">' +
       icon("plus") +
-      ' Sugerir estabelecimento</button><button id="altTheme">Alternar tema claro e escuro</button><button id="clearHist">' +
+      ' Sugerir estabelecimento</button><button id="manageRequest">Solicitar correção, remoção ou atendimento LGPD</button><button id="altTheme">Alternar tema claro e escuro</button><button id="clearHist">' +
       icon("time") +
-      " Apagar buscas recentes</button></div><h3>Selo azul do guia</h3><p>O selo indica que há foto e Instagram cadastrados. Não confirma a titularidade, o funcionamento ou a qualidade do serviço. As fichas com selo aparecem primeiro nas buscas. Com localização ativa, a distância tem prioridade.</p><h3>Como explorar</h3><p>Escolha uma categoria ou pesquise um produto, um serviço ou um bairro. Números sobre os ícones indicam locais próximos. Amplie para separá-los. Em Camadas, escolha entre o mapa local e o mapa online.</p><p>A busca por produto também sugere estabelecimentos relacionados. Consulte a empresa para confirmar estoque, horário e endereço. Horários têm cobertura limitada. Ligue antes de sair.</p><details><summary>Fontes e privacidade</summary><p>Guia independente. Seleção atualizada em 22/12/2026. A ausência de uma empresa no guia não indica encerramento. Overture Maps Foundation, Places, 16/12/2026. Dados complementares do Turismo municipal e de canais comerciais. Posições aproximadas, confrontadas com malha e CNEFE do IBGE. Não houve confirmação presencial. Bairros são referências aproximadas.</p><p>Camada cartográfica adaptada de OpenStreetMap via Overture (ODbL), IBGE 2022 e ESA WorldCover via Overture (CC BY 4.0). Leaflet BSD. Meta, Microsoft, Uberall, Foursquare e AllThePlaces. Veja créditos no projeto.</p><p>Buscas e favoritos ficam neste navegador quando permitido. A localização é opcional e fica em memória. Links externos e o mapa online acessam outros serviços.</p></details>",
+      ' Apagar buscas recentes</button></div><h3>Selo azul · Presença digital identificada</h3><p>Indica apenas imagem e Instagram cadastrados. Não é autenticação pelo Instagram, certificação de qualidade, aprovação da Prefeitura, confirmação de funcionamento ou vínculo com a empresa. Fichas com selo têm prioridade nas buscas; com localização ativa, a distância tem prioridade.</p><div class="legal-links"><a href="./termos.html">Termos de uso</a><a href="./privacidade.html">Política de privacidade</a><a href="./solicitacao.html#tipo=privacidade">Atendimento de privacidade</a><a href="mailto:lagoasanta360@gmail.com">lagoasanta360@gmail.com</a></div><h3>Como explorar</h3><p>Escolha uma categoria ou pesquise um produto, um serviço ou um bairro. Números sobre os ícones indicam locais próximos. Amplie para separá-los. Em Camadas, escolha entre o mapa local e o mapa online.</p><p>A busca por produto também sugere estabelecimentos relacionados. Consulte a empresa para confirmar estoque, horário e endereço. Horários têm cobertura limitada. Ligue antes de sair.</p><details><summary>Fontes e privacidade</summary><p>Guia independente. Seleção atualizada em 22/12/2026. A ausência de uma empresa no guia não indica encerramento. Overture Maps Foundation, Places, 16/12/2026. Dados complementares do Turismo municipal e de canais comerciais. Posições aproximadas, confrontadas com malha e CNEFE do IBGE. Não houve confirmação presencial. Bairros são referências aproximadas.</p><p>Camada cartográfica adaptada de OpenStreetMap via Overture (ODbL), IBGE 2022 e ESA WorldCover via Overture (CC BY 4.0). Leaflet BSD. Meta, Microsoft, Uberall, Foursquare e AllThePlaces. Veja créditos no projeto.</p><p>Buscas e favoritos ficam neste navegador quando permitido. A localização é opcional e fica em memória. Links externos e o mapa online acessam outros serviços.</p></details>',
   );
   $("altTheme").onclick = () => $("theme").click();
   $("numbers").onclick = () => $("stats").click();
   $("insert").onclick = () => suggest();
+  $("manageRequest").onclick = () => suggest(undefined,"correcao");
   $("clearHist").onclick = () => {
     hist = [];
     put("hist", hist);
@@ -1683,7 +1670,8 @@ if ($("km").value) {
 if (initial) card(initial);
 else if(params.has("id") && archived.has(currentId(params.get("id")))){
   const old=archived.get(currentId(params.get("id")));
-  show("<h2>"+esc(old.nome)+"</h2><p>Ficha temporariamente retirada da busca. Ainda estamos revisando a atividade e os dados do estabelecimento.</p><p>Pesquise outros negócios no guia ou envie uma correção.</p>");
+  show('<h2>Ficha indisponível</h2><p>Esta ficha não está publicada no catálogo atual. A retirada não indica que a empresa encerrou suas atividades.</p><button id="requestArchived" class="solid">Solicitar revisão ou remoção</button>');
+  $("requestArchived").onclick=()=>suggest(old,"correcao");
 }
 for (let modal of [$("box"), $("filters")])
   modal.onclick = (e) => {

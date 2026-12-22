@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00756c">
+<meta name="description" content="Solicite gratuitamente atualização, retirada, correção, cadastro ou atendimento de privacidade ao guia.">
+<title>Solicitar correção ou remoção | Lagoa Santa 360 — Guia comercial independente</title>
+<link rel="stylesheet" href="./legal.css">
+<link rel="icon" href="./icone-192.png">
+<link rel="canonical" href="https://olians.github.io/lagoa-santa/solicitacao.html">
+<meta name="robots" content="noindex, follow">
+<meta name="referrer" content="no-referrer">
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header><div class="bar"><a class="brand" href="./">Lagoa Santa 360 <small>Guia comercial independente · MG</small></a><a href="./">Voltar ao guia</a></div></header>
+<main id="conteudo">
+<h1>Solicitar correção ou remoção</h1><p class="muted">Atendimento gratuito ao comerciante, titular de dados ou visitante.</p>
+<div class="notice"><strong>Canal oficial: <a href="mailto:lagoasanta360@gmail.com">lagoasanta360@gmail.com</a></strong><p>Preencha apenas o necessário. O formulário prepara um e-mail; nada é enviado automaticamente. Não envie CPF, RG, senhas, documentos, endereços residenciais ou dados sensíveis. Para pedidos de retirada, não é necessário justificar sua preferência.</p></div>
+<noscript><p>O JavaScript está desativado. Escreva diretamente para <a href="mailto:lagoasanta360@gmail.com">lagoasanta360@gmail.com</a> e indique o nome ou link da ficha e o tipo de solicitação.</p></noscript>
+<form id="pedido" hidden>
+<label class="field" for="tipo">Tipo de solicitação<select id="tipo" name="tipo" required><option value="correcao">Corrigir informações da ficha</option><option value="remocao">Remover minha ficha do guia</option><option value="atualizacao">Sou responsável e quero atualizar meu cadastro</option><option value="cadastro">Cadastrar um negócio gratuitamente</option><option value="imagem">Retirar ou corrigir foto/logomarca</option><option value="privacidade">Exercer direitos de privacidade (LGPD)</option><option value="outro">Outra solicitação</option></select></label>
+<label class="field" for="estabelecimento">Nome do estabelecimento <span id="reqNome">(obrigatório)</span><input id="estabelecimento" name="estabelecimento" maxlength="160" autocomplete="off" required></label>
+<label class="field" for="referencia">Link da ficha ou fonte pública (opcional)<input id="referencia" name="referencia" maxlength="300" autocomplete="off"></label>
+<label class="field" for="vinculo">Você é… (opcional)<select id="vinculo" name="vinculo"><option value="">Prefiro não informar</option><option>Responsável ou representante do negócio</option><option>Titular dos dados ou autor da imagem</option><option>Visitante ou cliente</option><option>Outro</option></select></label>
+<label class="field" for="mensagem"><span id="tituloMensagem">O que precisa ser corrigido?</span><textarea id="mensagem" name="mensagem" maxlength="900" rows="5" aria-describedby="instrucao"></textarea></label>
+<p class="muted" id="instrucao">Informe apenas os dados necessários. Para cadastro, descreva atividade, região e contato comercial autorizado.</p>
+<div class="actions"><button class="primary" type="submit">Preparar solicitação</button><button type="reset">Limpar campos</button></div>
+</form>
+<section id="revisao" hidden aria-labelledby="tituloRevisao"><h2 id="tituloRevisao">Confira sua mensagem</h2><p>Nada foi enviado ainda. Ao abrir seu e-mail, confirme o destinatário e toque em enviar no aplicativo. Se preferir, copie o texto.</p><label class="field" for="resumo">Mensagem preparada<textarea id="resumo" rows="8" readonly></textarea></label><div class="actions"><a id="enviar" class="btn primary" href="mailto:lagoasanta360@gmail.com">Abrir e-mail para envio</a><button id="copiar" type="button">Copiar mensagem</button><button id="editar" type="button">Editar pedido</button></div></section><p id="estado" class="status" role="status" aria-live="polite"></p><p class="muted">O guia não publica sua solicitação nem cobra pela análise. Seus dados de contato serão utilizados para atender ao pedido; leia a <a href="./privacidade.html">Política de Privacidade</a>.</p><p><a id="voltarFicha" href="./">Voltar ao guia</a></p>
+</main>
+<footer><nav aria-label="Informações do guia"><a href="./termos.html">Termos de uso</a><a href="./privacidade.html">Política de privacidade</a><a href="./solicitacao.html">Correção, remoção e contato</a><a href="mailto:lagoasanta360@gmail.com">lagoasanta360@gmail.com</a></nav><p>Iniciativa independente, sem vínculo com a Prefeitura de Lagoa Santa, a PPP municipal de nome semelhante ou as empresas listadas.</p></footer>
+<script src="./solicitacao.js" defer></script>
+</body>
+</html>

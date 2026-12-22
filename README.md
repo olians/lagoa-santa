@@ -10,14 +10,23 @@ Execute `python -m http.server 8675` na raiz e abra http://localhost:8675/. A pr
 
 ## Publicação
 
-O site está preparado para GitHub Pages no caminho /lagoa-santa/ com a pasta raiz da branch main. O banco de manutenção e o material de revisão ficam separados deste repositório.
+O site está preparado para GitHub Pages no caminho /lagoa-santa/ com a pasta raiz da branch main. O banco de manutenção completo deve ser mantido em armazenamento privado, separado deste repositório público.
 
 Consulte [créditos e licenças](creditos.txt).
 
-O selo azul identifica fichas com foto e Instagram cadastrados. É um critério do guia e não representa autenticação pela plataforma ou confirmação do responsável. A distância tem prioridade na busca por proximidade.
+O selo azul significa **Presença digital identificada**: ficha com imagem e Instagram cadastrados. Não é certificação, autenticação, confirmação do proprietário, qualidade ou funcionamento. A distância tem prioridade na busca por proximidade.
 
-Cadastros consolidados e fichas temporariamente ocultas permanecem nos dados para auditoria. A indicação de funcionamento pendente evita interpretar ausência de redes sociais como fechamento. Consulte [revisão do catálogo](revisao-catalogo.md).
+Na edição publicada, fichas ocultas mantêm apenas ID e, quando existente, redirecionamento; os dados cadastrais foram retirados do JSON ativo. Os dados históricos podem permanecer em commits anteriores, que não devem ser utilizados como banco de manutenção público. A indicação de funcionamento pendente evita interpretar ausência de redes sociais como fechamento. Consulte [revisão do catálogo](revisao-catalogo.md).
 
 [Andamento da pesquisa de Instagram das 200 fichas](retomada-instagram.md)
 
 [Revisão das 78 fichas com Instagram sem foto](revisao-fotos.md). As imagens são armazenadas localmente; a fonte da imagem é exibida na ficha quando documentada. Os cartões mostram Instagram e WhatsApp cadastrados; a ligação permanece na ficha completa.
+
+## Transparência e solicitações
+
+- [Termos de uso](https://olians.github.io/lagoa-santa/termos.html)
+- [Política de privacidade](https://olians.github.io/lagoa-santa/privacidade.html)
+- [Solicitar correção, remoção, cadastro, imagem ou atendimento LGPD](https://olians.github.io/lagoa-santa/solicitacao.html) — preparo local de mensagem para lagoasanta360@gmail.com, sem submissão automática.
+- [Procedimento de manutenção e direitos](manutencao-privacidade.md). O guia é independente da Prefeitura e da PPP municipal homônima.
+
+Revisão técnica em 22/12/2026: 796 empresas visíveis e 503 selos mantidos; 1.126 registros ocultos minimizados, preservando identificadores e 23 consolidações. O histórico anterior não foi reescrito.

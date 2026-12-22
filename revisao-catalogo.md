@@ -1,6 +1,6 @@
 # Revisão do catálogo — 22/12/2026
 
-1.922 registros preservados. 796 fichas visíveis, 509 com Instagram, 503 com imagem e Instagram; 6 perfis com Instagram ainda sem imagem. 23 consolidações preservam os IDs e redirecionam links/favoritos. 10 cadastros voltaram à busca com aviso de funcionamento pendente. As demais suspeitas de fechamento ficam ocultas temporariamente, sujeitas a confirmação. Nenhuma visita presencial realizada.
+1.922 identificadores preservados (796 fichas públicas e 1.126 marcadores mínimos de fichas ocultas). 796 fichas visíveis, 509 com Instagram, 503 com imagem e Instagram; 6 perfis com Instagram ainda sem imagem. 23 consolidações preservam os IDs e redirecionam links/favoritos. 10 cadastros voltaram à busca com aviso de funcionamento pendente. As demais suspeitas de fechamento ficam ocultas temporariamente, sujeitas a confirmação. Nenhuma visita presencial realizada.
 
 ## Revisão das fotos — 22/12/2026
 
@@ -38,7 +38,7 @@ As 316 fichas de Alimentação seguem visíveis. Das 200 selecionadas, 180 têm 
 
 Foram consultadas, entre outras, as páginas de [Smart Fit](https://www.smartfit.com.br/sedes/lagoa-santa), [Coleguium](https://coleguium.com.br/unidade/coleguium-lagoa-santa/), [Magazine Luiza](https://lojas.magazineluiza.com.br/filiais/394/lagoa-santa), [VMI Médica](https://vmimedica.com/contato/), [Lavanderia 60 Minutos](https://lavanderia60minutos.com.br/unidades/mg33) e a [lista de lojas do Supermercados BH](https://www.supermercadosbh.com.br/wp-content/uploads/2026/04/Horario-de-feriado-Tiradentes-MG.pdf#page=4).
 
-Para reativar uma ficha após revisão, localize seu ID em `empresas.min.json`, confira se `triagem` é `2026-12-22-200` e remova os campos `oculto` e `triagem` dessa ficha. Atualize a versão do cache em `sw.js`. Os registros ocultos permanecem no JSON público e não aparecem nas buscas nem no mapa.
+Para reativar uma ficha após revisão, recupere os dados comerciais a partir de fontes válidas e do banco de manutenção privado, confirme que não houve pedido de retirada, e atualize o registro com o mesmo ID em `empresas.min.json`. Desde a revisão de privacidade, a edição pública conserva somente IDs e redirecionamentos das fichas ocultas. Versões anteriores podem permanecer no histórico Git; não reative dados sem nova conferência. Atualize o cache em `sw.js`.
 
 <details><summary>Ver as 200 fichas selecionadas</summary>
 
