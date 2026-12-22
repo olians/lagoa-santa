@@ -1,0 +1,31 @@
+name: Qualidade do catálogo
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validar contrato e preservar IDs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && git cat-file -e "${BASE}:empresas.min.json" 2>/dev/null; then
+            git show "${BASE}:empresas.min.json" > "$RUNNER_TEMP/catalogo-anterior.json"
+            python3 scripts/validar_catalogo.py --baseline "$RUNNER_TEMP/catalogo-anterior.json"
+          else
+            python3 scripts/validar_catalogo.py
+          fi
+      - name: Testes de catálogo e sintaxe
+        run: |
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          node --test tests/catalogo.test.js
+          node --check app.js
+          node --check sw.js

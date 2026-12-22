@@ -194,22 +194,7 @@ for(const k of checks){
 $("situacao").parentElement.hidden=true;
 $("options").insertAdjacentHTML("afterend","<p>Os números indicam fichas com informação disponível em todo o guia. Distância considera apenas pontos mapeados.</p>");
 function opened(d) {
-  const t = new Date().toLocaleString("en-US", {
-      timeZone: "America/Sao_Paulo",
-      weekday: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }),
-    m = Number(t.slice(-5).replace(":", "")),
-    sun = t.startsWith("Sun");
-  if (d.horario === "08h às 20h" && d.dias === "Segunda a sábado")
-    return !sun && m >= 800 && m < 2000;
-  return (
-    d.horario === "Seg a sáb 07h30–22h • Dom 07h30–21h30" &&
-    m >= 730 &&
-    m < (sun ? 2130 : 2200)
-  );
+  return CatalogoQualidade.habitualAt(d) === true;
 }
 function closeWord(a, b) {
   if (a.length < 5 || Math.abs(a.length - b.length) > 1) return false;
@@ -320,7 +305,7 @@ function resultRow(d) {
   const wa = /^\+55\d{10,11}$/.test(d.whatsapp) ? '<a target="_blank" rel="noopener noreferrer" href="https://wa.me/'+d.whatsapp.slice(1)+'" aria-label="WhatsApp de '+esc(d.nome)+'">WhatsApp</a>' : "";
   return '<div class="resultRow">'+item(d)+(instagram||wa?'<div class="quick">'+instagram+wa+'</div>':'')+'</div>';
 }
-const verifiedIds = new Set(data.filter(d => {
+const digitalPresenceIds = new Set(data.filter(d => {
   const ig = instagramProfile(d.instagram);
   if (!d.capa || !ig) return false;
   return d.capa === "capas/" + new URL(ig).pathname.split("/")[1] + ".svg";
@@ -329,12 +314,9 @@ function reviewNote(d) {
   const msg=d.revisar_funcionamento?"Funcionamento a confirmar":d.revisar_unidade?"Unidade ou endereço a confirmar":"";
   return msg?'<small class="review-note">'+msg+'</small>':"";
 }
-function verifiedBadge(d) {
-  if (!verifiedIds.has(d.id)) return "";
-  const label = "Presença digital identificada: imagem e Instagram cadastrados; não é certificação";
-  return ' <svg class="verified" viewBox="0 0 24 24" role="img" aria-label="'+label+'"><title>'+label+'</title>'+
-    '<path fill="currentColor" stroke="none" d="M12 0l3.1 2.1 3.7.1 1.2 3.6 3 2.2-1 4 1 4-3 2.2-1.2 3.6-3.7.1L12 24l-3.1-2.1-3.7-.1L4 18.2 1 16l1-4-1-4 3-2.2 1.2-3.6 3.7-.1Z"/>'+
-    '<path d="M6.8 12.3l3.4 3.4 7-7.4" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function digitalPresenceBadge(d) {
+  if (!digitalPresenceIds.has(d.id)) return "";
+  return ' <span class="digital-presence" title="Imagem e perfil de Instagram cadastrados, sem certificação">Perfil digital</span>';
 }
 function capa(d) {
   return d.capa
@@ -357,7 +339,7 @@ function item(d) {
     esc(d.subcategoria) +
     distance(d) +
     "</small><b>" +
-    esc(d.nome) + verifiedBadge(d) + "</b>" + reviewNote(d) +
+    esc(d.nome) + digitalPresenceBadge(d) + "</b>" + reviewNote(d) +
     '<small class="address">' +
     (d.latitude ? icon("pin") : "") +
     esc(addr(d)) +
@@ -1042,7 +1024,6 @@ function search(reframe = true, preview=false) {
   res = scores
     .sort((a, b) =>
       (pos ? dist(a[0]) - dist(b[0]) : 0) ||
-      Number(verifiedIds.has(b[0].id)) - Number(verifiedIds.has(a[0].id)) ||
       Number(!!a[0].revisar_funcionamento) - Number(!!b[0].revisar_funcionamento) ||
       b[1] - a[1])
     .map((x) => x[0]);
@@ -1313,6 +1294,26 @@ function action(u, t) {
 function formatPhone(v) {
   return v?.replace(/^\+55(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3") || null;
 }
+function fieldDetails(d) {
+  const fields = {
+    endereco:"Endereço", numero:"Número", bairro:"Bairro", cep:"CEP",
+    coordenadas:"Coordenadas", telefone:"Telefone", whatsapp:"WhatsApp", email:"E-mail",
+    horario_semana:"Horário habitual", delivery:"Delivery", domicilio:"Atendimento em domicílio",
+    presencial:"Atendimento presencial", website:"Site", subcategoria:"Classificação"
+  };
+  return Object.entries(fields).map(([field,label]) => {
+    const e=CatalogoQualidade.state(d,field);
+    const value=field==="horario_semana" ? d.horario : field==="coordenadas" ? d.precisao :
+      /^(telefone|whatsapp)$/.test(field) ? formatPhone(d[field]) :
+      ["delivery","domicilio","presencial"].includes(field) ? (d[field]===true?"Indicado no cadastro":"") : d[field];
+    const source=safeUrl(e.fonte);
+    return '<dt>'+esc(label)+'</dt><dd>'+ (value?esc(value)+' · ':'')+
+      '<small class="field-state">'+esc(e.label)+'</small>'+
+      (e.consultado_em?' · '+esc(e.consultado_em.split("-").reverse().join("/")):'')+
+      (source?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(source)+'">Fonte</a>':'')+
+      (e.nota?'<small>'+esc(e.nota)+'</small>':'')+'</dd>';
+  }).join("");
+}
 function card(d) {
   if (!res.some((o) => o.id === d.id) && !only) {
     clearFields();
@@ -1340,14 +1341,14 @@ function card(d) {
       "</i><small>" +
       esc(d.categoria) +
       "</small><h2>" +
-      esc(d.nome) + verifiedBadge(d) +
-      "</h2>" + reviewNote(d) + (verifiedIds.has(d.id) ? '<div class="seal-explanation"><small class="verified-note">Presença digital identificada</small><p>Imagem e Instagram cadastrados. Não é certificação de qualidade, autenticação, parceria ou confirmação do funcionamento.</p><a href="./termos.html#selo">Entenda o selo azul</a></div>' : '') + "<p>" +
+      esc(d.nome) + digitalPresenceBadge(d) +
+      "</h2>" + reviewNote(d) + (digitalPresenceIds.has(d.id) ? '<div class="seal-explanation"><small class="digital-note">Presença digital cadastrada</small><p>Imagem e Instagram cadastrados. Não é certificação de qualidade, autenticação, parceria ou confirmação do funcionamento.</p><a href="./termos.html#selo">Entenda o indicador</a></div>' : '') + "<p>" +
       esc(d.descricao) +
       "</p>" +
       esc(addr(d)) +
       distance(d) +
       "<small>" +
-      esc(d.precisao) +
+      esc(d.precisao) + (d.endereco ? " · " + esc(CatalogoQualidade.state(d,"endereco").label) : "") +
       '</small><div class="row wrap">' +
       action(d.telefone && "tel:" + d.telefone, "Ligar") +
       action(d.whatsapp && "https://wa.me/" + d.whatsapp.slice(1), "WhatsApp") +
@@ -1357,22 +1358,15 @@ function card(d) {
       action(d.email && "mailto:" + d.email, "E-mail") +
       action(route, "Traçar rota") +
       "</div>" +
-      (!d.whatsapp && /^\+55319\d{8}$/.test(d.telefone)
-        ? '<details><summary>Tentar no WhatsApp</summary><p>Este celular não tem WhatsApp confirmado. Confira o destinatário antes de enviar qualquer mensagem.</p>' +
-          action("https://wa.me/" + d.telefone.slice(1), "Continuar para o WhatsApp") + "</details>" : "") +
-      "<details><summary>Dados, horários e fontes</summary><p>A confiança indica a documentação disponível, não a qualidade do serviço. CNEFE é o cadastro de endereços do IBGE.</p><dl>" +
+      "<details><summary>Dados, horários e fontes</summary><p>Os estados descrevem a documentação de cada campo, não a qualidade do serviço. Horários são habituais: feriados, exceções e funcionamento em tempo real não estão confirmados. Campos não informados não significam ausência do serviço. CNEFE é o cadastro de endereços do IBGE.</p><dl>" + fieldDetails(d) +
       Object.entries({
-        Telefone: formatPhone(d.telefone),
-        WhatsApp: formatPhone(d.whatsapp),
-        Horário: [d.dias, d.horario].filter(Boolean).join(" ") || null,
         Atendimento: d.modalidade,
         Área: d.area_atendimento,
         Produtos: d.produtos,
         Serviços: d.servicos,
-        Confiança: d.confiabilidade,
         Situação: d.situacao,
         "Dados consultados em": d.verificacao?.split("-").reverse().join("/"),
-        Nota: d.observacoes,
+        Nota: [d.observacoes,d.nota_revisao_catalogo].filter(Boolean).join(" · "),
         "Imagem": d.capa_tipo,
       })
         .filter(([k, v]) => v || ["Telefone", "Horário"].includes(k))
@@ -1656,7 +1650,7 @@ if(!params.has("q")&&new URLSearchParams(location.search).has("q"))params.set("q
 for (let k of ["q", ...fields, "km"])
   if (params.has(k)&&!$(k).disabled) {
     if (checks.includes(k)) $(k).checked = true;
-    else $(k).value = params.get(k);
+    else $(k).value = k === "bairro" ? CatalogoQualidade.canonicalBairro(params.get(k)) : params.get(k);
   }
 const initial = data.find((d) => d.id === currentId(params.get("id")));
 showAll = params.has("todos");

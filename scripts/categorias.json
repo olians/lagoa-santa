@@ -1,0 +1,117 @@
+{
+  "Alimentação": [
+    "Bar e bebidas",
+    "Cafeteria",
+    "Cervejaria",
+    "Doceria e confeitaria",
+    "Gastronomia",
+    "Hamburgueria",
+    "Lanches",
+    "Padaria e panificação",
+    "Pizzaria",
+    "Restaurante",
+    "Sorveteria"
+  ],
+  "Automotivo": [
+    "Estacionamento",
+    "Estética automotiva",
+    "Oficina e manutenção",
+    "Peças automotivas",
+    "Posto de combustível",
+    "Veículos"
+  ],
+  "Beleza e estética": [
+    "Barbearia",
+    "Beleza e estética",
+    "Estética e cosméticos",
+    "Salão de beleza",
+    "Tatuagem e piercing",
+    "Unhas e manicure"
+  ],
+  "Comércio essencial": [
+    "Alimentos e bebidas",
+    "Açougue",
+    "Bebidas",
+    "Gás e água",
+    "Mercado e mercearia"
+  ],
+  "Construção e manutenção": [
+    "Arquitetura e engenharia",
+    "Casa e jardim",
+    "Construção",
+    "Ferramentas",
+    "Madeireira",
+    "Materiais de construção",
+    "Piscinas",
+    "Serralheria e vidraçaria"
+  ],
+  "Educação": [
+    "Autoescola",
+    "Ensino e cursos"
+  ],
+  "Indústria e logística": [
+    "Fornecimento e distribuição",
+    "Indústria",
+    "Transporte e armazenagem"
+  ],
+  "Mercado pet": [
+    "Pet shop",
+    "Serviços para animais",
+    "Veterinária"
+  ],
+  "Moda e varejo": [
+    "Calçados",
+    "Flores e presentes",
+    "Moda e acessórios",
+    "Móveis",
+    "Varejo"
+  ],
+  "Outros serviços": [
+    "Lavanderia",
+    "Serviços diversos"
+  ],
+  "Pequenos empreendedores": [
+    "Artes e artesanato",
+    "Ateliê e artesanato",
+    "Confeitaria artesanal",
+    "Doces e quitandas"
+  ],
+  "Saúde e bem-estar": [
+    "Academia",
+    "Atendimento em saúde",
+    "Bem-estar",
+    "Farmácia e drogaria",
+    "Laboratório",
+    "Odontologia",
+    "Produtos médico-hospitalares",
+    "Psicologia",
+    "Ótica"
+  ],
+  "Serviços profissionais": [
+    "Advocacia",
+    "Contabilidade",
+    "Design e impressão",
+    "Engenharia e geotecnia",
+    "Finanças e seguros",
+    "Fotografia",
+    "Imóveis",
+    "Locação",
+    "Publicidade e marketing",
+    "Serviços empresariais"
+  ],
+  "Tecnologia e comunicação": [
+    "Celulares",
+    "Comunicação",
+    "Eletrônicos",
+    "Informática",
+    "Internet"
+  ],
+  "Turismo e lazer": [
+    "Cultura e eventos",
+    "Esporte e lazer",
+    "Festas e eventos",
+    "Hospedagem",
+    "Viagens",
+    "Viagens e transporte"
+  ]
+}

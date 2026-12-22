@@ -2054,16 +2054,10 @@ summary {
   #mapnote{display:none}
 }
 
-.item b svg.verified, #detail h2 svg.verified {
-  display:inline-block;
-  width:1.08em;
-  height:1.08em;
-  vertical-align:-.16em;
-  color:#0967d7;
-}
-.dark .item b svg.verified, .dark #detail h2 svg.verified {color:#247aec}
-#detail .verified-note {color:#0759b6;font-weight:700}
-.dark #detail .verified-note {color:#97caff}
+.digital-presence {display:inline-block;vertical-align:middle;font-size:10px;font-weight:600;padding:2px 5px;border:1px solid var(--line);border-radius:5px;color:inherit;background:var(--fog);white-space:nowrap}
+#detail .digital-note,.field-state{font-weight:600;color:inherit}
+#detail dd small{display:inline;line-height:1.5}
+#detail dd small:last-child{display:block}
 
 .item .review-note, #detail .review-note {display:block;color:#825100;font-weight:700;font-size:12px;margin:3px 0;line-height:1.35}
 .dark .item .review-note, .dark #detail .review-note {color:#ffd184}
