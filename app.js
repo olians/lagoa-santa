@@ -11,6 +11,7 @@ async function boot(){
  const vias=null,distritos=null,background=null;
  document.getElementById('boot').remove();
  const icoPaths = {
+  home: '<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',
   compass:
     '<circle cx="12" cy="12" r="9"/><path d="m16 8-2.3 5.7L8 16l2.3-5.7Z"/>',
   heart:
@@ -157,36 +158,14 @@ const labels = {
 const fields = Object.keys(labels),
   combo = fields.slice(0, 5),
   checks = fields.slice(5);
-$("options").innerHTML =
-  combo
-    .map(
-      (k) =>
-        "<label>" +
-        labels[k] +
-        '<select id="' +
-        k +
-        '"><option value="">Todos</option>' +
-        uniq(k)
-          .map((v) => "<option>" + esc(v) + "</option>")
-          .join("") +
-        "<option>Não informado</option></select></label>",
-    )
-    .join("") +
-  '<label>Distância<select id="km"><option value="">Qualquer</option>' +
-  [1, 2, 5, 10, 25]
-    .map((x) => '<option value="' + x + '">Até ' + x + " km</option>")
-    .join("") +
-  "</select></label>" +
-  checks
-    .map(
-      (k) =>
-        '<label><input id="' +
-        k +
-        '" type="checkbox"> ' +
-        labels[k] +
-        "</label>",
-    )
-    .join("");
+const selectField=k=>'<label>'+labels[k]+'<select id="'+k+'"><option value="">Todos</option>'+LagoaInterface.options(data,k).map(([v,n])=>'<option value="'+esc(v)+'">'+esc(v)+' ('+n+')</option>').join("")+'</select></label>';
+const checkField=k=>'<label class="check-filter"><input id="'+k+'" type="checkbox"> <span>'+labels[k]+'</span></label>';
+$("options").innerHTML=selectField("categoria")+selectField("subcategoria")+
+ '<label for="bairroSearch">Encontrar bairro</label><input id="bairroSearch" type="search" placeholder="Digite o nome do bairro" autocomplete="off">'+selectField("bairro")+
+ '<label>Distância<select id="km"><option value="">Qualquer</option>'+[1,2,5,10,25].map(x=>'<option value="'+x+'">Até '+x+' km</option>').join("")+'</select></label>'+
+ '<fieldset><legend>Serviços e contatos</legend>'+["delivery","whatsapp","domicilio","latitude"].map(checkField).join("")+'</fieldset>'+
+ '<details class="advanced"><summary>Mais filtros</summary>'+selectField("confiabilidade")+selectField("situacao")+["presencial","online","aberto"].map(checkField).join("")+'</details>';
+
 const verifiedFilters = new Set(["delivery","domicilio","whatsapp"]);
 const fieldAvailable=(d,k,now=new Date())=>verifiedFilters.has(k)?LagoaBusca.status(d,k,now)===true:!!d[k];
 const available=k=>data.filter(d=>fieldAvailable(d,k)).length;
@@ -196,7 +175,7 @@ for(const k of checks){
   else $(k).parentElement.append(" ("+n+")");
 }
 $("situacao").parentElement.hidden=true;
-$("options").insertAdjacentHTML("afterend","<p>Os números indicam fichas com informação disponível em todo o guia. Delivery, domicílio e WhatsApp exigem evidência por campo. Distância considera apenas pontos mapeados.</p>");
+$("options").insertAdjacentHTML("afterend","<p>As contagens indicam fichas cadastradas na categoria. Serviços sem evidência não são tratados como confirmados. O raio considera apenas pontos mapeados.</p>");
 const dist = (d) =>
   LagoaBusca.geographic(d,pos);
 const addr = (d) =>
@@ -207,11 +186,27 @@ const addr = (d) =>
     isFinite(dist(d))
       ? " · " + dist(d).toFixed(1).replace(".", ",") + " km aprox."
       : "";
+let modalReturn=null;
 const show = (html) => {
+  const box=$("box");
+  if(!box.open)modalReturn={focus:document.activeElement,scroll:$("list").scrollTop,view:document.body.dataset.screen,query:$("q").value};
   $("detail").innerHTML = html;
-  if (!$("box").open) $("box").showModal();
-  $("box").scrollTop = 0;
+  const heading=$("detail").querySelector("h2");
+  if(heading){heading.id="detailTitle";heading.tabIndex=-1;box.setAttribute("aria-labelledby","detailTitle");}
+  else box.removeAttribute("aria-labelledby");
+  if (!box.open) box.showModal();
+  box.scrollTop=0;
+  heading?.focus({preventScroll:true});
 };
+$("box").addEventListener("close",()=>{
+  const old=modalReturn;modalReturn=null;
+  if(old&&old.view===document.body.dataset.screen&&old.query===$("q").value){
+    $("list").scrollTop=old.scroll;
+    if(old.focus?.isConnected)old.focus.focus({preventScroll:true});
+    else $("list").querySelector(".item.selected")?.focus({preventScroll:true});
+  }
+});
+
 let notice;
 function say(t) {
   $("toast").textContent = t;
@@ -314,12 +309,12 @@ function digitalPresenceBadge(d) {
 }
 function capa(d) {
   return d.capa
-    ? '<img class="capa" src="' + esc(d.capa) + '" alt="Imagem de ' + esc(d.nome) + '" loading="lazy" onerror="this.remove()">'
+    ? '<img class="capa" src="' + esc(d.capa) + '" alt="" loading="lazy" onerror="this.remove()">'
     : "";
 }
 function item(d, meta=null) {
   const [k, color] = symbol(d);
-  return '<button class="item '+(sel===d.id?"selected":"")+'" data-id="'+esc(d.id)+'"><i style="--pin:'+color+'">'+icon(k)+capa(d)+'</i><span class="item-copy"><b>'+esc(d.nome)+digitalPresenceBadge(d)+'</b><small class="item-category">'+esc(d.subcategoria||d.categoria||"Categoria não informada")+distance(d)+'</small>'+reviewNote(d)+'<small class="address">'+(d.latitude?icon("pin"):"")+locationSummary(d)+(d.endereco&&CatalogoQualidade.state(d,"endereco").estado!=="confirmado"?" · a confirmar":"")+'</small>'+hoursSummary(d)+
+  return '<button class="item '+(sel===d.id?"selected":"")+'" data-id="'+esc(d.id)+'"'+(sel===d.id?' aria-current="true"':"")+'><i style="--pin:'+color+'">'+icon(k)+capa(d)+'</i><span class="item-copy"><b>'+esc(d.nome)+digitalPresenceBadge(d)+'</b><small class="item-category">'+esc(d.subcategoria||d.categoria||"Categoria não informada")+distance(d)+'</small>'+reviewNote(d)+'<small class="address">'+(d.latitude?icon("pin"):"")+locationSummary(d)+(d.endereco&&CatalogoQualidade.state(d,"endereco").estado!=="confirmado"?" · a confirmar":"")+'</small>'+hoursSummary(d)+
     (meta?.notes.length?'<small class="intent-note">'+meta.notes.map(esc).join(" · ")+'</small>':"")+
     '</span>'+icon("chevron")+'</button>';
 }
@@ -332,67 +327,15 @@ const art = {
   beauty: `<g stroke="#733651" stroke-width="1.7" stroke-linejoin="round"><rect x="9" y="34" width="19" height="22" rx="3" fill="#ec6998"/><path d="M12 34V18Q26 2 25 14v20" fill="#fd537a"/><path fill="#ffe09a" d="M10 26h17v11H10z"/><circle cx="43" cy="24" r="15" fill="#feb3c4"/><circle cx="43" cy="24" r="11" fill="#d9eff6"/><path d="m36 25 8-8m-3 13 8-8" stroke="#fff" stroke-width="3"/><path d="M40 39h6l2 14q-4 7-10 0Z" fill="#ed85aa"/></g>`,
   pet: `<g transform="rotate(12 32 32)" stroke="#544085" stroke-width="1.7" fill="#9c7ce6"><ellipse cx="11" cy="28" rx="6" ry="8" transform="rotate(-21 11 28)"/><ellipse cx="24" cy="17" rx="6" ry="9"/><ellipse cx="41" cy="17" rx="6" ry="9"/><ellipse cx="54" cy="28" rx="6" ry="8" transform="rotate(21 54 28)"/><path d="M13 44C16 37 23 28 32 28S53 44 51 51C47 61 39 53 32 53S13 62 13 44Z"/><path d="M32 48 25 41C21 35 29 33 32 37 36 33 43 35 39 41Z" stroke="none" fill="#fff6ed"/></g>`,
 };
-const topics = [
-  ["Padarias", "padaria", "bread", "#fff2d9"],
-  ["Farmácias", "farmácia", "pill", "#dcf6ed"],
-  ["Restaurantes", "restaurante", "food", "#ffe7dc"],
-  ["Mercados", "mercado", "market", "#e4f4d9"],
-  ["Beleza", "beleza", "beauty", "#fce3ed"],
-  ["Pets", "pet", "pet", "#ece6ff"],
+const topics=[
+ ["Farmácias","farmácia","pill","#dcf6ed"],["Mercados","mercado","market","#e4f4d9"],
+ ["Restaurantes","restaurante","food","#ffe7dc"],["Padarias","padaria","bread","#fff2d9"],
+ ["Postos","posto de combustível","car","#e5eef9"],["Serviços","serviços","store","#e9f2ee"],
+ ["Pets","pet","pet","#ece6ff"],["Beleza","beleza","beauty","#fce3ed"]
 ];
-$("categories").innerHTML = topics
-  .map(
-    ([n, q, k, c]) =>
-      '<button data-query="' +
-      q +
-      '" style="--tint:' +
-      c +
-      '"><svg aria-hidden="true" viewBox="0 0 64 64">' +
-      art[k] +
-      "</svg>" +
-      n +
-      "</button>",
-  )
-  .join("");
-const journeys = [
-  ["Hora do café", "Cafeterias", "café"],
-  ["Que tal uma pizza?", "Pizzarias", "pizza"],
-  ["Um passeio gelado", "Sorveterias", "sorvete"],
-  ["Doce de hoje", "Docerias", "bolo"],
-];
-let scene = 0;
-function paint() {
-  const [h, l, q] = journeys[scene];
-  $("postcard").innerHTML =
-    '<button data-query="' +
-    q +
-    '"><span class="micro">EXPLORE A CIDADE</span><strong>' +
-    h +
-    '</strong><span class="cta">Ver ' +
-    l.toLowerCase() +
-    " " +
-    icon("arrow") +
-    "</span></button>";
-  $("paging").innerHTML =
-    journeys
-      .map(
-        (v, i) =>
-          '<button aria-label="Mostrar ' +
-          v[1].toLowerCase() +
-          '" aria-pressed="' +
-          (scene === i) +
-          '" data-page="' +
-          i +
-          '"></button>',
-      )
-      .join("") +
-    '<button id="surprise" data-ico="shuffle">' +
-    icon("shuffle") +
-    " Me surpreenda</button>";
-}
-paint();
+$("categories").innerHTML=topics.map(([n,q,k,c])=>'<button data-query="'+esc(q)+'" style="--tint:'+c+'">'+(art[k]?'<svg aria-hidden="true" viewBox="0 0 64 64">'+art[k]+'</svg>':icon(k))+'<span>'+n+'</span></button>').join("");
+const small=()=>matchMedia("(max-width:820px)").matches;
 
-const small = () => matchMedia("(max-width:760px)").matches;
 const map = L.map("map", {
   zoomControl: false,
   minZoom: 10,
@@ -641,14 +584,14 @@ $("layers").onclick = () => {
     map.fitBounds(line.getBounds());
   };
 };
-for (let id of ["controls", "hint"]) L.DomEvent.disableClickPropagation($(id));
+for (let id of ["controls", "hint","mapToolbar","mapLegend","mapPeek"]) L.DomEvent.disableClickPropagation($(id));
 $("extent").onclick = () => frame(true);
 $("plus").onclick = () => map.zoomIn();
 $("minus").onclick = () => map.zoomOut();
 function frame(force = false) {
   if (document.body.classList.contains("alone")) return;
   const pts = res
-    .filter((d) => d.latitude)
+    .filter(LagoaInterface.validPoint)
     .map((d) => [d.latitude, d.longitude]);
   if (pts.length)
     map.fitBounds(pts, {
@@ -659,63 +602,56 @@ function frame(force = false) {
     });
   else if (force) original();
 }
+function isApprox(d){return LagoaInterface.approx(d,CatalogoQualidade.state(d,"coordenadas").estado);}
 function draw() {
   if(document.body.classList.contains("alone"))return;
-  if(res.some(d=>d.latitude)&&!document.body.classList.contains("alone"))loadBase();
-  markers.clearLayers();
-  grouped.clear();
-  const cells = [],
-    z = map.getZoom();
-  if (pos && chosen)
-    L.circleMarker(pos, {
-      radius: 7,
-      color: "white",
-      fillColor: "#0670d0",
-      fillOpacity: 1,
-    }).addTo(markers);
-  const visibles = res.filter((d) => d.latitude);
-  for (let d of visibles) {
-    const p = map.project([d.latitude, d.longitude]),
-      cell = cells.find(
-        (c) => Math.abs(c.x - p.x) < 42 && Math.abs(c.y - p.y) < 46,
-      );
-    if (cell) cell.items.push(d);
-    else cells.push({ x: p.x, y: p.y, items: [d] });
-  }
-  for (let { items: a } of cells) {
-    let d = a[0],
-      n = a.length,
-      [glyph, color] = symbol(d),
-      pt = [d.latitude, d.longitude],
-      title = n > 1 ? n + " locais próximos" : d.nome;
-    const html =
-      '<div class="pointer" style="--pin:' +
-      color +
-      '">' +
-      icon(glyph) +
-      (n > 1 ? "<b>" + n + "</b>" : "") +
-      "</div>";
-    const m = L.marker(pt, {
-      icon: L.divIcon({
-        className: "dot",
-        iconSize: [42, 48],
-        iconAnchor: [21, 45],
-        html,
-      }),
-      title,
-      keyboard: true,
-      riseOnHover: true,
-    }).addTo(markers);
-    a.forEach((obj) => grouped.set(obj.id, m));
-    m.getElement().setAttribute("aria-label", title);
-    m.bindTooltip(esc(title), { offset: [0, -39], direction: "top" });
-    m.on("click", () => {
-      if (n === 1) card(d);
-      else if (z >= 18) show("<h2>Neste ponto</h2>" + a.map(item).join(""));
-      else map.setView(pt, Math.min(19, z + 2));
+  if(res.some(LagoaInterface.validPoint))loadBase();
+  markers.clearLayers();grouped.clear();
+  const z=map.getZoom();
+  if(pos&&chosen)L.circleMarker(pos,{radius:7,color:"white",fillColor:"#0670d0",fillOpacity:1}).addTo(markers);
+  const entries=res.filter(LagoaInterface.validPoint).map(d=>{const p=map.project([d.latitude,d.longitude]);return {id:d.id,x:p.x,y:p.y,d};});
+  for(const {items} of LagoaInterface.cluster(entries,44)){
+    const a=items.map(x=>x.d),d=a[0],n=a.length,[glyph,color]=symbol(d);
+    const pt=n===1?[d.latitude,d.longitude]:[a.reduce((t,x)=>t+x.latitude,0)/n,a.reduce((t,x)=>t+x.longitude,0)/n];
+    const title=n>1?n+" locais agrupados":d.nome+(isApprox(d)?" · localização aproximada":"");
+    const selected=a.some(x=>x.id===sel);
+    const html=n>1?'<div class="cluster-pin">'+n+'</div>':'<div class="pointer '+(isApprox(d)?"approx-pin":"")+'" style="--pin:'+color+'">'+icon(glyph)+'</div>';
+    const m=L.marker(pt,{icon:L.divIcon({className:"dot"+(selected?" selected-pin":""),iconSize:[44,48],iconAnchor:[22,n>1?24:45],html}),title,keyboard:true,riseOnHover:true,zIndexOffset:selected?900:0}).addTo(markers);
+    a.forEach(x=>grouped.set(x.id,m));
+    m.getElement().setAttribute("aria-label",title);
+    m.bindTooltip(esc(title),{offset:[0,-39],direction:"top"});
+    m.on("click",()=>{
+      if(n===1)selectRecord(d,true);
+      else if(z>=18||a.every(x=>x.latitude===d.latitude&&x.longitude===d.longitude))show("<h2>"+n+" locais neste agrupamento</h2>"+a.map(x=>item(x)).join(""));
+      else map.fitBounds(a.map(x=>[x.latitude,x.longitude]),{padding:[55,55],maxZoom:Math.min(19,z+3),animate:false});
     });
   }
+  updatePeek();
 }
+function updatePeek(){
+  const d=res.find(x=>x.id===sel),peek=$("mapPeek");
+  peek.hidden=!d||!LagoaInterface.validPoint(d)||document.body.classList.contains("alone");
+  if(peek.hidden){delete peek.dataset.record;return;}
+  if(peek.dataset.record===d.id)return;
+  peek.dataset.record=d.id;
+  peek.innerHTML='<button id="dismissPeek" aria-label="Limpar seleção">'+icon("x")+'</button><strong>'+esc(d.nome)+'</strong><small>'+esc(d.subcategoria||d.categoria)+' · '+esc(d.bairro||"Bairro não informado")+(isApprox(d)?" · ponto aproximado":"")+'</small><div><button class="solid" id="peekDetail">Ver ficha</button><button id="peekList">Ver na lista</button></div>';
+  $("peekDetail").onclick=()=>card(d);
+  $("peekList").onclick=()=>{setSurface("list");selectRecord(d,true);$("list").querySelector(".item.selected")?.focus({preventScroll:true});};
+  $("dismissPeek").onclick=()=>{sel="";updateSelection();};
+}
+function updateSelection(){
+  document.querySelectorAll("#list .item").forEach(el=>{const on=el.dataset.id===sel;el.classList.toggle("selected",on);if(on)el.setAttribute("aria-current","true");else el.removeAttribute("aria-current");});
+  for(const m of new Set(grouped.values())){const on=grouped.get(sel)===m;m.getElement()?.classList.toggle("selected-pin",on);m.setZIndexOffset(on?900:0);}
+  updatePeek();
+}
+function selectRecord(d,scroll=false){
+  sel=d.id;
+  const ix=res.findIndex(x=>x.id===sel);
+  if(scroll&&ix>=limit){limit=ix+1;list();}
+  updateSelection();
+  if(scroll&&document.body.dataset.surface!=="map")$("list").querySelector(".item.selected")?.scrollIntoView({block:"nearest"});
+}
+
 map.on("moveend", redrawBase);
 map.on("zoomend", draw);
 redrawBase();
@@ -728,7 +664,7 @@ function highlight(id, on) {
   const m = grouped.get(id);
   if (!m || !m.getElement()) return;
   m.getElement().classList.toggle("highlight", on);
-  m.setZIndexOffset(on ? 900 : 0);
+  m.setZIndexOffset(on || grouped.get(sel)===m ? 900 : 0);
   if (on) m.openTooltip();
   else m.closeTooltip();
 }
@@ -787,13 +723,62 @@ function ideas() {
   $("ideas").hidden = false;
   $("q").setAttribute("aria-expanded", "true");
 }
-let manualList=false, autoList=false, locationRequest=0;
+let screen="home",manualMode=null,locationRequest=0,exploreContext=null,listPosition=0,mapNeedsFrame=true;
+function renderSurface(){
+  const mode=LagoaInterface.viewportMode(innerWidth,screen,manualMode);
+  document.body.dataset.screen=screen;document.body.dataset.surface=mode;
+  document.body.classList.toggle("alone",mode==="list");
+  const nav={home:"home",explore:"explore",map:"mapTab",saved:"fav"};
+  for(const id of Object.values(nav)){const el=$(id),on=id===nav[screen];el.classList.toggle("on",on);if(on)el.setAttribute("aria-current","page");else el.removeAttribute("aria-current");}
+  $("listView").setAttribute("aria-pressed",String(mode==="list"||mode==="split"&&screen!=="map"));
+  $("mapView").setAttribute("aria-pressed",String(mode==="map"||mode==="split"&&screen==="map"));
+  $("mapToolbar").hidden=mode==="list"||!chosen;
+  $("mapLegend").hidden=mode==="list"||!chosen;
+  $("mapSummary").textContent=res.filter(LagoaInterface.validPoint).length+" no mapa · "+res.length+" na lista";
+  if(mode==="list")$("mapPeek").hidden=true;
+}
+function setSurface(mode){
+  const previousMode=document.body.dataset.surface;
+  if(previousMode!=="map")listPosition=$("list").scrollTop;
+  screen=mode==="map"?"map":only?"saved":"explore";
+  manualMode=mode==="list"?"list":null;
+  renderSurface();
+  if(document.body.dataset.surface!=="list"){map.invalidateSize({pan:false});draw();if(mapNeedsFrame){frame(true);mapNeedsFrame=false;}}
+  if(document.body.dataset.surface!=="map"){$("list").scrollTop=listPosition;updateSelection();}
+}
+function captureExplore(){return {q:$("q").value,values:[...combo,"km"].map(k=>[k,$(k).value]),checks:checks.filter(k=>$(k).checked),sortMode,sortTouched,showAll,scroll:document.body.dataset.surface==="map"?listPosition:$("list").scrollTop,sel,limit};}
+function navigate(next){
+  if(next===screen){if(next==="home")document.querySelector("aside").scrollTop=0;return;}
+  hideIdeas();$("box").close();
+  if(screen==="explore"||screen==="map"&&!only)exploreContext=captureExplore();
+  if(next==="map"&&chosen){setSurface("map");return;}
+  if(next==="saved"&&screen==="map"&&only){setSurface("list");return;}
+  if(next==="explore"&&screen==="map"&&!only){setSurface("list");manualMode=null;renderSurface();if(!small()){map.invalidateSize({pan:false});draw();}return;}
+  clearFields();screen=next;manualMode=null;
+  if(next==="saved"){only=true;showAll=true;}
+  else if(next!=="home"){showAll=true;
+    if(exploreContext){const c=exploreContext;$("q").value=c.q;c.values.forEach(([k,v])=>$(k).value=k==="km"&&!pos?"":v);c.checks.forEach(k=>$(k).checked=true);sortMode=c.sortMode==="distance"&&!pos?"relevance":c.sortMode;sortTouched=c.sortTouched;showAll=c.showAll||next==="map";search(false);limit=c.limit;sel=c.sel;listPosition=c.scroll;list();$("list").scrollTop=c.scroll;updateSelection();if(document.body.dataset.surface!=="list"){map.invalidateSize({pan:false});draw();frame(true);}return;}
+  }
+  search();if(next==="home"){document.querySelector("aside").scrollTop=0;if(location.hash)try{history.replaceState(null,"",location.href.split("#")[0]);}catch{}}
+}
+let lastWidth=innerWidth;
+function resizeSurface(){if((lastWidth<=820)!==(innerWidth<=820)){manualMode=null;renderSurface();if(document.body.dataset.surface!=="list"){map.invalidateSize({pan:false});draw();frame(true);}}lastWidth=innerWidth;}
+window.addEventListener("resize",resizeSurface);
+function viewportHeight(){
+ const v=window.visualViewport,focused=document.activeElement?.matches("input,textarea");
+ const keyboard=!!(focused&&v&&innerHeight-v.height>120);
+ document.body.classList.toggle("keyboard-open",keyboard);
+ document.body.style.setProperty("--app-height",(v?v.height:innerHeight)+"px");
+}
+window.visualViewport?.addEventListener("resize",viewportHeight);window.addEventListener("resize",viewportHeight);
+document.addEventListener("focusin",viewportHeight);document.addEventListener("focusout",()=>setTimeout(viewportHeight,0));viewportHeight();
+
 function search(reframe = true, preview=false) {
   const query=norm($("q").value),km=+$("km").value;
   const active=combo.filter(k=>$(k).value).concat(checks.filter(k=>$(k).checked));
   if(km)active.push("km");
   const parsed=searchEngine.parse($("q").value);
-  const selecting=!!(query.length>=2||active.length||only||showAll);
+  const selecting=!!(query.length>=2||active.length||only||showAll||preview);
   const effectiveSort=sortTouched?sortMode:(parsed.flags.has("near")&&pos?"distance":sortMode);
   const now=new Date();
   const output=selecting?searchEngine.search($("q").value,{
@@ -809,27 +794,23 @@ function search(reframe = true, preview=false) {
   $("q").placeholder=only?"Buscar nos salvos":small()?"O que você precisa?":"Ex. farmácia 24h, pizza que entrega…";
   $("clear").hidden=!$("q").value;
   $("filter").classList.toggle("active",!!active.length);
+  if(chosen&&screen==="home")screen=only?"saved":"explore";
+  if(!chosen)screen="home";
   $("discover").hidden=chosen;
   $("results").hidden=!chosen;
   if(chosen&&!backWatcher&&"CloseWatcher" in window&&navigator.userActivation?.isActive){
     backWatcher=new CloseWatcher();
-    backWatcher.onclose=()=>{backWatcher=null;reset()};
+    backWatcher.onclose=()=>{backWatcher=null;navigate("home")};
   }else if(!chosen&&backWatcher){backWatcher.destroy();backWatcher=null;}
   $("hint").hidden=chosen;
-  $("fav").classList.toggle("on",only);
-  $("fav").setAttribute("aria-pressed",only);
-  $("explore").classList.toggle("on",!only);
+  $("locationStatus").hidden=!pos;
+  $("filterCount").textContent=active.length; $("filterCount").hidden=!active.length;
   $("badge").textContent=fav.size||"";
   $("share").hidden=only;
   document.body.classList.toggle("searching",chosen);
-  $("activeFilters").innerHTML=active.map(k=>'<button data-remove="'+k+'">'+esc(k==="km"?km+" km":checks.includes(k)?labels[k]:$(k).value)+icon("x")+"</button>").join("");
+  $("activeFilters").innerHTML=active.map(k=>'<button data-remove="'+k+'" aria-label="Remover filtro: '+esc(k==="km"?km+" km":checks.includes(k)?labels[k]:$(k).value)+'">'+esc(k==="km"?km+" km":checks.includes(k)?labels[k]:$(k).value)+icon("x")+"</button>").join("");
   $("mapnote").hidden = true;
-  const mapped=res.some(d=>d.latitude);
-  autoList=chosen&&!mapped;
-  $("switcher").hidden=autoList;
-  if(!chosen) manualList=false;
-  const want=chosen&&(autoList||manualList||(small()&&manualList!==null));
-  if(!!want!==document.body.classList.contains("alone"))view(!!want);
+  renderSurface();
   $("hint").textContent="Busque para ver os locais no mapa";
   if(chosen){
     const n=res.filter(d=>Number.isFinite(d.latitude)&&Number.isFinite(d.longitude)).length;
@@ -846,19 +827,17 @@ function search(reframe = true, preview=false) {
     if((flags.has("near")||effectiveSort==="distance")&&!pos)notes.push("Use a localização para ordenar pelos pontos conhecidos ou informe o bairro.");
     if(pos)notes.push("Distância aproximada em linha reta, não tempo de viagem.");
     if(km)notes.push("Raio inclui apenas locais mapeados.");
-    if(notes.length)$("count").innerHTML+="<small>"+notes.map(esc).join(" ")+"</small>";
+    if(notes.length)$("count").innerHTML+='<details class="search-notes"'+(output.relatedOnly?" open":"")+'><summary>Informações e limites da busca</summary><small>'+notes.map(esc).join(" ")+"</small></details>";
     if(!pos&&(flags.has("near")||effectiveSort==="distance"))$("count").insertAdjacentHTML("beforeend",'<button type="button" id="searchNear" class="near-cta">'+icon("target")+' Usar localização</button>');
-    if($("searchNear"))$("searchNear").onclick=()=>locate(true);
+    if($("searchNear"))$("searchNear").onclick=()=>requestLocation(true);
   }
-  if (!chosen && document.body.classList.contains("alone")) view(false);
-  if(reframe)limit = 32;
-  sel = "";
+  if(reframe){limit=32;sel="";listPosition=0;mapNeedsFrame=true;}else if(!res.some(d=>d.id===sel))sel="";
   if(reframe)$("list").scrollTop = 0;
   list();
   draw();
   if (reframe) {
     map.invalidateSize({ animate: false, pan: false });
-    frame(true);
+    if(document.body.dataset.surface!=="list"){frame(true);mapNeedsFrame=false;}
   }
   $("recent").innerHTML = hist.length
     ? '<div class="row"><h2>Buscas recentes</h2><button data-erase>Limpar</button></div><div class="chips">' +
@@ -898,9 +877,9 @@ function list() {
       (only?"":'<div class="empty-options"><small>'+(suggested.length?"Experimente":"Buscas úteis")+'</small>'+fallback.map(v=>'<button data-query="'+esc(v)+'">'+esc(v)+'</button>').join("")+'</div>')+
       '<button id="clean">Explorar categorias</button></div>';
   }
-  $("list").innerHTML=html;$("list").scrollTop=before;
+  $("list").innerHTML=html;$("list").scrollTop=before;updateSelection();
   if($("more"))$("more").onclick=()=>{const offset=limit;limit+=48;list();$("list").querySelectorAll(".resultRow .item")[offset]?.focus()};
-  if($("clean"))$("clean").onclick=reset;
+  if($("clean"))$("clean").onclick=()=>navigate("home");
   if($("relaxFilters"))$("relaxFilters").onclick=()=>{for(const k of [...combo,"km"])$(k).value="";for(const k of checks)$(k).checked=false;showAll=true;search();};
 }
 function toggleSaved(id){
@@ -919,26 +898,20 @@ function clearFields() {
   clearTimeout(inputTimer);sortMode="relevance";sortTouched=false;
   for (let k of ["q", ...combo, "km"]) $(k).value = "";
   for (let k of checks) $(k).checked = false;
+  for(const k of ["subcategoria","bairro"])$(k).innerHTML='<option value="">Todos</option>'+LagoaInterface.options(data,k).map(([v,n])=>'<option value="'+esc(v)+'">'+esc(v)+' ('+n+')</option>').join("");
   only = false;
   showAll = false;
   hideIdeas();
 }
-function view(on) {
-  document.body.classList.toggle("alone", on);
-  $("switcher").innerHTML =
-    icon(on ? "map" : "list") + (on ? "Ver mapa" : "Só lista");
-  map.invalidateSize();
-  if (!on) {frame(true);draw();}
-}
+
 function reset() {
-  clearFields();
+  clearFields();screen="home";manualMode=null;exploreContext=null;
   locationRequest++;pos = null;
   $("near").removeAttribute("aria-busy");
   $("near").classList.remove("active");
   $("filters").close();
   $("box").close();
   search();
-  view(false);
   if (location.hash)
     try {
       history.replaceState(null, "", location.href.split("#")[0]);
@@ -959,7 +932,7 @@ $("find").onsubmit = (e) => {
   ask(si >= 0 ? sug[si] : $("q").value);
 };
 $("q").oninput = () => {
-  if (!$("q").value) showAll = false;
+  if (!$("q").value) showAll = screen!=="home";
   clearTimeout(inputTimer);hideIdeas();
   inputTimer=setTimeout(()=>{search();ideas()},130);
 };
@@ -997,41 +970,28 @@ document.addEventListener("click", (e) => {
     $("recent").innerHTML = "";
     say("Histórico apagado");
   }
-  if (b.dataset.page) {
-    scene = +b.dataset.page;
-    paint();
-    document
-      .querySelector('[data-page="' + scene + '"]')
-      .focus({ preventScroll: true });
-  }
+
   if (b.id === "surprise" || b.id === "again") surprise();
 });
 $("clear").onclick = () => {
   clearTimeout(inputTimer);
-  showAll = false;
+  showAll = screen!=="home";
   $("q").value = "";
   hideIdeas();
   search();
-  if (!chosen) view(false);
   $("q").focus();
 };
-$("back").onclick = $("explore").onclick = $("brand").onclick = reset;
-$("switcher").onclick = () => {
-  const list=$("list"), anchor=[...list.querySelectorAll(".item")].find(b=>b.getBoundingClientRect().bottom>list.getBoundingClientRect().top);
-  manualList=document.body.classList.contains("alone")?null:true;
-  view(!!manualList);
-  if(anchor)list.scrollTop+=anchor.getBoundingClientRect().top-list.getBoundingClientRect().top;
-};
+$("back").onclick=$("brand").onclick=$("home").onclick=()=>navigate("home");
+$("explore").onclick=()=>navigate("explore");
+$("mapTab").onclick=()=>navigate("map");
+$("fav").onclick=()=>navigate("saved");
+$("listView").onclick=$("mapToList").onclick=()=>setSurface("list");
+$("mapView").onclick=()=>setSurface("map");
 $("sort").onchange=()=>{
   sortMode=$("sort").value;sortTouched=true;
-  if(sortMode==="distance"&&!pos){search();locate()}else search();
+  if(sortMode==="distance"&&!pos){search();requestLocation(true);}else search();
 };
-$("fav").onclick = () => {
-  let on = !only;
-  reset();
-  only = on;
-  search();
-};
+
 $("all").onclick = () => {
   show(
     '<h2>Todas as categorias</h2><div class="groups">' +
@@ -1128,13 +1088,10 @@ function card(d) {
     $("q").value = d.nome;
     search(false);
   }
-  const scroll = $("list").scrollTop;
-  sel = d.id;
+  selectRecord(d);
+  if(document.body.dataset.surface==="split"&&LagoaInterface.validPoint(d))map.panInside([d.latitude,d.longitude],{padding:[60,60],animate:false});
   remember($("q").value);
-  list();
-  $("list").scrollTop = scroll;
-  if (d.latitude && !document.body.classList.contains("alone"))
-    map.setView([d.latitude, d.longitude], 17);
+
   const route=routeFor(d),phone=LagoaBusca.phone(d),wa=LagoaBusca.whatsapp(d);
   const [glyph, color] = symbol(d);
   show(
@@ -1199,7 +1156,7 @@ function card(d) {
         reset();
         ask(d.nome);
       }
-      manualList=null;view(false);
+      selectRecord(d);setSurface("map");
       map.setView([d.latitude, d.longitude], 18, { animate: false });
       draw();
       highlight(d.id, true);
@@ -1291,7 +1248,7 @@ function locate(preferDistance=false) {
     $("km").value="";pos=null;
     $("near").classList.remove("active");sortMode="relevance";sortTouched=false;search();
     say("Não foi possível localizar. Continue a busca ou informe um bairro.");
-    if(chosen)$("count").insertAdjacentHTML("beforeend",'<small>Localização indisponível. Informe um bairro ou tente novamente pelo botão Perto de mim.</small>');
+    if(chosen){$("count").insertAdjacentHTML("beforeend",'<button id="nearFallback" class="near-cta">Localização indisponível · escolher bairro</button>');$("nearFallback").onclick=()=>openFilters(true);}
   };
   if(!navigator.geolocation)return fail();
   say("Obtendo localização…");
@@ -1306,45 +1263,67 @@ function locate(preferDistance=false) {
     say("Distâncias aproximadas disponíveis");
   },fail,{timeout:10000,maximumAge:60000});
 }
+let locationPreference=false;
+function requestLocation(preferDistance=false){
+  locationPreference=preferDistance;
+  if(pos){locate(preferDistance);return;}
+  $("locationDialog").returnValue="";$("locationDialog").showModal();
+}
+$("allowLocation").onclick=()=>{$("locationDialog").close("allow");locate(locationPreference);};
+$("chooseBairro").onclick=()=>{$("km").value="";if(sortMode==="distance"){sortMode="relevance";sortTouched=false;}$("locationDialog").close("bairro");search(false);openFilters(true);};
+$("cancelLocation").onclick=()=>$("locationDialog").close("cancel");
+$("locationDialog").addEventListener("close",()=>{
+ if($("locationDialog").returnValue!=="allow"&&!pos){$("km").value="";if(sortMode==="distance"){sortMode="relevance";sortTouched=false;}if($("locationDialog").returnValue!=="bairro")search(false);}
+});
 $("near").onclick=()=>{
   if(pos||$("near").hasAttribute("aria-busy")){
-    locationRequest++;$("near").removeAttribute("aria-busy");
-    pos=null;$("km").value="";$("near").classList.remove("active");sortMode="relevance";sortTouched=false;search();
-  }else locate(true);
+    locationRequest++;$("near").removeAttribute("aria-busy");pos=null;$("km").value="";$("near").classList.remove("active");sortMode="relevance";sortTouched=false;search();
+  }else requestLocation(true);
 };
-$("filter").onclick = () => {
-  previous = [...fields, "km"].map((k) => [
-    k,
-    checks.includes(k) ? $(k).checked : $(k).value,
-  ]);
-  $("filters").returnValue = "";
-  $("filters").showModal();
-  $("options").onchange=()=>{
-    const n=search(false,true);
-    $("apply").textContent=$("km").value&&!pos?"Usar localização":n===1?"Ver 1 resultado":"Ver "+n+" resultados";
-  };
-  $("options").onchange();
+$("locationStatus").onclick=()=>$("near").click();
+$("homeNear").onclick=()=>{if(pos){showAll=true;sortMode="distance";sortTouched=true;search();}else requestLocation(true);};
+function updateFilterChoices(){
+  for(const k of ["subcategoria","bairro"]){
+    const old=$(k).value,category=k==="subcategoria"?$("categoria").value:"";
+    const entries=LagoaInterface.options(data,k,{category,query:k==="bairro"?$("bairroSearch").value:"",selected:k==="bairro"?old:""});
+    $(k).innerHTML='<option value="">Todos</option>'+entries.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(v)+' ('+n+')</option>').join("");
+    if(entries.some(([v])=>v===old))$(k).value=old;
+  }
+  const n=search(false,true);
+  $("apply").textContent=$("km").value&&!pos?"Usar localização":n===1?"Ver 1 resultado":"Ver "+n+" resultados";
+}
+function openFilters(bairro=false){
+  previous=[...fields,"km"].map(k=>[k,checks.includes(k)?$(k).checked:$(k).value]);
+  $("bairroSearch").value="";
+  $("filters").returnValue="";$("filters").showModal();
+  updateFilterChoices();
+  if(bairro)$("bairroSearch").focus();
+}
+$("filter").onclick=()=>openFilters();
+$("homeBairro").onclick=()=>openFilters(true);
+$("options").onchange=updateFilterChoices;
+$("bairroSearch").oninput=updateFilterChoices;
+$("filters").onclose=()=>{
+  if($("filters").returnValue!=="apply"&&previous){
+    $("bairroSearch").value="";$("categoria").value=previous.find(([k])=>k==="categoria")[1];updateFilterChoices();
+    for(const [k,v] of previous){if(checks.includes(k))$(k).checked=v;else $(k).value=v;}
+  }
+  previous=null;
 };
-$("filters").onclose = () => {
-  if ($("filters").returnValue !== "apply" && previous)
-    for (let [k, v] of previous)
-      if (checks.includes(k)) $(k).checked = v;
-      else $(k).value = v;
-  previous = null;
-};
-$("apply").onclick = () => {
+$("apply").onclick=()=>{
   $("filters").close("apply");showAll=true;
-  if ($("km").value && !pos) locate();
-  else search();
+  if($("km").value&&!pos)requestLocation();else search();
 };
-$("reset").onclick = () => {
-  previous = null;
-  reset();
+$("reset").onclick=()=>{
+  for(const k of [...combo,"km"])$(k).value="";for(const k of checks)$(k).checked=false;
+  $("bairroSearch").value="";updateFilterChoices();
 };
+
 $("share").onclick = () => share();
 function setTheme(dark) {
   document.body.classList.toggle("dark", dark);
   $("theme").setAttribute("aria-pressed", dark);
+  $("theme").setAttribute("aria-label",dark?"Ativar modo claro":"Ativar modo escuro");
   $("theme").innerHTML = icon(dark ? "sun" : "moon");
   put("dark", dark ? 1 : 0);
 }
@@ -1448,18 +1427,14 @@ if(["distance","alpha","relevance"].includes(params.get("ordem"))){sortMode=para
 showAll = params.has("todos");
 if (initial) $("q").value = initial.nome;
 search();
-if ($("km").value) {
-  const radius=$("km").value;$("km").value="";search();
-  show('<h2>Buscar em até '+esc(radius)+' km?</h2><p>O guia só usa sua localização se você permitir. Feche para continuar sem distância.</p><button class="solid" id="acceptNear">Usar minha localização</button>');
-  $("acceptNear").onclick=()=>{$("box").close();$("km").value=radius;locate()};
-}
+if ($("km").value) requestLocation();
 if (initial) card(initial);
 else if(params.has("id") && archived.has(currentId(params.get("id")))){
   const old=archived.get(currentId(params.get("id")));
   show('<h2>Ficha indisponível</h2><p>Esta ficha não está publicada no catálogo atual. A retirada não indica que a empresa encerrou suas atividades.</p><button id="requestArchived" class="solid">Solicitar revisão ou remoção</button>');
   $("requestArchived").onclick=()=>suggest(old,"correcao");
 }
-for (let modal of [$("box"), $("filters")])
+for (let modal of [$("box"), $("filters"),$("locationDialog")])
   modal.onclick = (e) => {
     if (e.target === modal) {
       let r = modal.getBoundingClientRect();

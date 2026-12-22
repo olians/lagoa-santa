@@ -1,0 +1,61 @@
+/* Browser integration: all requests are served locally, no commercial links are opened. */
+const {chromium}=require("playwright");
+const http=require("node:http"),fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
+const root=path.resolve(__dirname,"..");
+const mime={".js":"text/javascript",".css":"text/css",".html":"text/html",".json":"application/json",".geojson":"application/json",".svg":"image/svg+xml",".png":"image/png"};
+const server=http.createServer((req,res)=>{
+ const u=new URL(req.url,"http://localhost");
+ const f=path.resolve(root,"."+decodeURIComponent(u.pathname==="/"?"/index.html":u.pathname));
+ if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.writeHead(404);return res.end();}
+ res.setHeader("Content-Type",mime[path.extname(f)]||"application/octet-stream");fs.createReadStream(f).pipe(res);
+});
+async function run(){
+ await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+ const url="http://127.0.0.1:"+server.address().port;
+ let browser;
+ try {
+  browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+  for(const [width,height] of [[320,700],[360,740],[390,844],[412,915],[768,1024],[1024,768],[1440,900],[390,420]]){
+   const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"});
+   const page=await context.newPage();const errors=[];
+   page.on("pageerror",err=>errors.push(err.message));
+   await page.goto(url);await page.locator("body[data-screen=home]").waitFor();
+   const visible=async s=>assert(await page.locator(s).isVisible(),s+" deve estar visível");
+   const inside=async s=>{
+    const b=await page.locator(s).boundingBox();assert(b&&b.x>=-1&&b.x+b.width<=width+1,s+" fora da largura "+width);
+   };
+   for(const s of ["#primaryNav","#home","#explore","#mapTab","#fav","#find","#filter","#theme"]){await visible(s);await inside(s);}
+   assert.equal(await page.locator("body").getAttribute("data-surface"),width<=820?"list":"split");
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"overflow horizontal");
+   await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");
+   const first=page.locator("#list .item").first();await first.waitFor();
+   assert.match(await first.innerText(),/Central Farma/i);
+   assert(await page.locator("#list .quick a[href^='tel:']").first().isVisible());
+   await first.click();await page.locator("#box[open]").waitFor();
+   await page.keyboard.press("Escape");await page.locator("#box[open]").waitFor({state:"hidden"});
+   assert.equal(await page.locator("#q").inputValue(),"Central Farma");
+   await page.waitForFunction(()=>document.activeElement===document.querySelector("#list .item"));
+   await page.locator("#mapView").click();assert.equal(await page.locator("body").getAttribute("data-surface"),width<=820?"map":"split");
+   await visible("#map");await inside("#mapToolbar");
+   await page.locator(width<=820?"#mapToList":"#listView").click();await visible("#list .item");
+   assert.equal(await page.locator("#q").inputValue(),"Central Farma");
+   await page.locator("#list .quick-save").first().click();
+   await page.locator("#fav").click();await visible("#list .item");
+   await page.locator("#list .quick-save").first().click();
+   await page.locator("#explore").click();assert.equal(await page.locator("#q").inputValue(),"Central Farma");
+   await page.locator("#filter").click();await visible("#filters");await inside("#filters");
+   await page.locator("#bairroSearch").fill("lundceia");
+   assert((await page.locator("#bairro option").allTextContents()).some(t=>/Lundcéia/i.test(t)));
+   await page.keyboard.press("Escape");await page.locator("#filters[open]").waitFor({state:"hidden"});
+   await page.locator("#home").click();
+   await page.locator("#homeNear").click();await visible("#locationDialog");
+   await page.locator("#chooseBairro").click();await visible("#filters");
+   await page.keyboard.press("Escape");
+   await page.locator("#theme").click();assert(await page.locator("body").evaluate(el=>el.classList.contains("dark")));
+   assert.deepEqual(errors,[],"erros JavaScript");
+   console.log("OK "+width+"x"+height+" · navegação, busca, ficha, mapa, salvos, filtros, consentimento, tema e overflow");
+   await context.close();
+  }
+ } finally {if(browser)await browser.close();server.close();}
+}
+run().catch(err=>{console.error(err);process.exitCode=1;});

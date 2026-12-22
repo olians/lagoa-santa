@@ -29,4 +29,5 @@ jobs:
           node --test tests/*.test.js
           node --check app.js
           node --check busca.js
+          node --check interface.js
           node --check sw.js
