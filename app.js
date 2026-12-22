@@ -305,15 +305,25 @@ function symbol(d) {
                       : "store";
   return [key, palette[key]];
 }
+// Links diretos somente a perfis do Instagram e números cadastrados.
+function instagramProfile(raw) {
+  const url = safeUrl(raw);
+  if (!url) return "";
+  const u = new URL(url), match = u.pathname.match(/^\/([a-z0-9_.]{1,30})\/?$/i);
+  if (!/^(www\.)?instagram\.com$/.test(u.hostname) || u.port || !match) return "";
+  if (/^(p|reel|reels|stories|explore|accounts|direct|about|tv|share)$/i.test(match[1])) return "";
+  return "https://www.instagram.com/" + match[1] + "/";
+}
 function resultRow(d) {
-  const phone=/^\+55\d{10,11}$/.test(d.telefone)?'<a href="tel:'+d.telefone+'" aria-label="Ligar para '+esc(d.nome)+'">Ligar</a>':"";
-  const wa=/^\+55\d{10,11}$/.test(d.whatsapp)?'<a target="_blank" rel="noopener noreferrer" href="https://wa.me/'+d.whatsapp.slice(1)+'" aria-label="WhatsApp de '+esc(d.nome)+'">WhatsApp</a>':"";
-  return '<div class="resultRow">'+item(d)+(phone||wa?'<div class="quick">'+phone+wa+'</div>':'')+'</div>';
+  const ig = instagramProfile(d.instagram);
+  const instagram = ig ? '<a target="_blank" rel="noopener noreferrer" href="'+esc(ig)+'" aria-label="Instagram de '+esc(d.nome)+'">Instagram</a>' : "";
+  const wa = /^\+55\d{10,11}$/.test(d.whatsapp) ? '<a target="_blank" rel="noopener noreferrer" href="https://wa.me/'+d.whatsapp.slice(1)+'" aria-label="WhatsApp de '+esc(d.nome)+'">WhatsApp</a>' : "";
+  return '<div class="resultRow">'+item(d)+(instagram||wa?'<div class="quick">'+instagram+wa+'</div>':'')+'</div>';
 }
 const verifiedIds = new Set(data.filter(d => {
-  if(!d.capa || !safeUrl(d.instagram))return false;
-  const u=new URL(d.instagram), m=u.pathname.match(/^\/([a-z0-9_.]+)\/?$/i);
-  return /^(www\.)?instagram\.com$/.test(u.hostname) && m && d.capa === "capas/"+m[1]+".svg";
+  const ig = instagramProfile(d.instagram);
+  if (!d.capa || !ig) return false;
+  return d.capa === "capas/" + new URL(ig).pathname.split("/")[1] + ".svg";
 }).map(d => d.id));
 function reviewNote(d) {
   const msg=d.revisar_funcionamento?"Funcionamento a confirmar":d.revisar_unidade?"Unidade ou endereço a confirmar":"";
@@ -328,7 +338,7 @@ function verifiedBadge(d) {
 }
 function capa(d) {
   return d.capa
-    ? '<img class="capa" src="' + esc(d.capa) + '" alt="Foto de perfil de ' + esc(d.nome) + '" loading="lazy" onerror="this.remove()">'
+    ? '<img class="capa" src="' + esc(d.capa) + '" alt="Imagem de ' + esc(d.nome) + '" loading="lazy" onerror="this.remove()">'
     : "";
 }
 function item(d) {
@@ -1341,7 +1351,7 @@ function card(d) {
       '</small><div class="row wrap">' +
       action(d.telefone && "tel:" + d.telefone, "Ligar") +
       action(d.whatsapp && "https://wa.me/" + d.whatsapp.slice(1), "WhatsApp") +
-      action(d.instagram, "Instagram") +
+      action(instagramProfile(d.instagram), "Instagram") +
       action(d.facebook, "Facebook") +
       action(d.website, "Site") +
       action(d.email && "mailto:" + d.email, "E-mail") +
@@ -1363,6 +1373,7 @@ function card(d) {
         Situação: d.situacao,
         "Dados consultados em": d.verificacao?.split("-").reverse().join("/"),
         Nota: d.observacoes,
+        "Imagem": d.capa_tipo,
       })
         .filter(([k, v]) => v || ["Telefone", "Horário"].includes(k))
         .map(([k, v]) => "<dt>" + k + "</dt><dd>" + esc(v) + "</dd>")
@@ -1376,6 +1387,7 @@ function card(d) {
         .split(" | ")
         .map((u, i) => action(u, "Fonte " + (i + 1)))
         .join("") +
+      action(d.capa_fonte, "Fonte da imagem") +
       "</div>",
   );
   if (d.latitude) {

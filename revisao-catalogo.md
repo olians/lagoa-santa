@@ -1,6 +1,10 @@
 # Revisão do catálogo — 22/12/2026
 
-1.922 registros preservados. 800 fichas visíveis, 435 com foto e Instagram. 18 consolidações preservam os IDs e redirecionam links/favoritos. 10 cadastros voltaram à busca com aviso de funcionamento pendente. As demais suspeitas de fechamento ficam ocultas temporariamente, sujeitas a confirmação. Nenhuma visita presencial realizada.
+1.922 registros preservados. 796 fichas visíveis, 509 com Instagram, 503 com imagem e Instagram; 6 perfis com Instagram ainda sem imagem. 23 consolidações preservam os IDs e redirecionam links/favoritos. 10 cadastros voltaram à busca com aviso de funcionamento pendente. As demais suspeitas de fechamento ficam ocultas temporariamente, sujeitas a confirmação. Nenhuma visita presencial realizada.
+
+## Revisão das fotos — 22/12/2026
+
+796 fichas visíveis, 509 com Instagram, 503 com imagem e Instagram; 6 perfis com Instagram ainda sem imagem. 68 imagens novas, quatro fichas visíveis redundantes consolidadas. Consulte [fontes, critérios e pendências](revisao-fotos.md).
 
 ## Instagram das 200 fichas • 22/12/2026
 
