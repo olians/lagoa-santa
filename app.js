@@ -1434,7 +1434,12 @@ else if(params.has("id") && archived.has(currentId(params.get("id")))){
   show('<h2>Ficha indisponível</h2><p>Esta ficha não está publicada no catálogo atual. A retirada não indica que a empresa encerrou suas atividades.</p><button id="requestArchived" class="solid">Solicitar revisão ou remoção</button>');
   $("requestArchived").onclick=()=>suggest(old,"correcao");
 }
-for (let modal of [$("box"), $("filters"),$("locationDialog")])
+for (let modal of [$("box"), $("filters"),$("locationDialog")]) {
+  // Native search inputs and browser CloseWatcher may consume Escape.
+  // Explicitly close the active dialog, never reset the underlying search.
+  modal.addEventListener("keydown",e=>{
+    if(e.key==="Escape"&&modal.open){e.preventDefault();e.stopPropagation();modal.close();}
+  },true);
   modal.onclick = (e) => {
     if (e.target === modal) {
       let r = modal.getBoundingClientRect();
@@ -1447,6 +1452,7 @@ for (let modal of [$("box"), $("filters"),$("locationDialog")])
         modal.close();
     }
   };
+}
 
 }
 boot().catch(()=>{document.body.innerHTML='<main><section><h1>Não foi possível carregar o guia</h1><p>Confira sua conexão ou abra a edição portátil.</p><button class="solid">Tentar novamente</button></section></main>';document.querySelector('button').onclick=()=>location.reload()});
