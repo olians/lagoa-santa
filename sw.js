@@ -72,17 +72,17 @@ self.addEventListener("fetch",event=>{
  if(extra.has(path)){event.respondWith(optionalResponse(path).catch(()=>new Response("",{status:503})));return;}
 });
 async function prepare(mode,port){
- const mapPaths=release.map,paths=mode==="all"?[...mapPaths,...release.images]:mapPaths;
+ const mapPaths=release.map,paths=mode==="all"?[...mapPaths,...release.images,...release.offlineSupport]:mapPaths;
  let done=0,failed=0;
  const cache=await caches.open(optional);
  const total=paths.length;
  const report=()=>port.postMessage({type:"PROGRESS",done,total,failed});
  report();
  // Bounded batches, resumable cache and independent failures.
- for(let i=0;i<total;i+=4)await Promise.all(paths.slice(i,i+4).map(async path=>{
+ for(let i=0;i<total;i+=4){await Promise.all(paths.slice(i,i+4).map(async path=>{
   try{if(!await cache.match(url(path)))await optionalResponse(path);}
-  catch{failed++;}finally{done++;report();}
- }));
+  catch{failed++;}finally{done++;}
+ }));report();}
  port.postMessage({type:"DONE",done,total,failed});
 }
 self.addEventListener("message",event=>{

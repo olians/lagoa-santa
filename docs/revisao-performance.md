@@ -7,10 +7,10 @@ Base de comparação: `3bf6ed956e96657355d08165fd62c3cf6a6c96a5`. O catálogo ma
 | Recurso | Antes | Depois |
 |---|---:|---:|
 | Arquivos obrigatórios na instalação offline | 514 | 11 |
-| Bytes obrigatórios na instalação | 5.483.186 | 785.913 |
+| Bytes obrigatórios na instalação | 5.483.186 | 786.187 |
 | CSS crítico (fontes antes embutidas, Leaflet antes conjunto) | 117.675 | 48.628 |
-| JS inicial mobile, incluindo Leaflet antes da revisão | 242.225 | 92.123 |
-| Conjunto estático necessário para início mobile, incluindo fontes e catálogo | 1.008.888 | 826.542 |
+| JS inicial mobile, incluindo Leaflet antes da revisão | 242.225 | 92.295 |
+| Conjunto estático necessário para início mobile, incluindo fontes e catálogo | 1.008.888 | 826.816 |
 | Páginas do catálogo com HTML indexável | 0 | 42 |
 | URLs em sitemap | 3 | 45 |
 
@@ -41,3 +41,20 @@ O mapa local completo (incluindo Leaflet, controlador, CSS, limite municipal, vi
 O workflow Performance e offline compara três navegações frias em Chrome 390 × 844, CPU simulada 4×, 150 ms de latência, 1,6 Mbps download, 0,75 Mbps upload. O servidor local usa gzip para textos e bloqueia terceiros no laboratório. Registra LCP e soma de deslocamentos de layout sem entrada recente como aproximação conservadora de CLS durante a janela medida; registra prontidão e tempo de uma consulta explícita, transferências e quantidade de recursos. Isso **não** é medição de INP de campo. Alvos: LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1; dependem de dispositivos e rede. Search Console, CrUX e indexação efetiva não podem ser certificados por geração de sitemap. O teste offline usa service workers reais, provoca falha cartográfica, retoma download e pesquisa offline após recarregar. Resultados de CI devem ser consultados em Actions; não se alega aprovação antes da execução.
 
 Pendências: medição de campo sem rastreamento no próprio site (Search Console/CrUX onde houver cobertura), testes Safari/iOS e leitores de tela reais, simulação de quota esgotada e atualização de PWA instalada em múltiplas abas, verificação de links externos e confirmação de endereços/contatos adicionais. Separação adicional de filtros, fichas e compartilhamento pode ser gradual após estabilizar os testes; não foi feita uma reescrita total da aplicação.
+
+## Medição de primeira rodada no GitHub Actions
+
+[Execução 51181691136](https://github.com/olians/lagoa-santa/actions/runs/51181691136), commit `c7958fc`. Três amostras por versão, medianas:
+
+| Medida de laboratório | Antes | Primeira versão otimizada |
+|---|---:|---:|
+| Prontidão da busca | 2.255 ms | 1.711 ms |
+| LCP | 1.228 ms | 1.688 ms |
+| Deslocamentos sem input (janela observada) | 0,0267 | 0,0014 |
+| Transferência de recursos (gzip e cabeçalhos; não inclui todo o documento) | 250.387 B | 203.346 B |
+| Tempo de consulta explícita (inclui 100 ms de observação) | 210 ms | 212 ms |
+| Leaflet requisitado na entrada mobile | Sim | Não |
+
+A primeira rodada mostrou melhoria de prontidão e estabilidade, redução de tráfego e LCP ainda dentro da meta, porém maior que o baseline. O tempo de consulta não apresentou melhoria material nesta amostra. A versão seguinte antecipa o carregamento do peso bold da fonte para tentar reduzir a espera; a mesma CI mede o resultado.
+
+Resultados desta primeira rodada: catálogo e publicação aprovados (31 testes Node, 9 Python, 48 páginas, 45 URLs, hashes de 11 essenciais/554 opcionais); interface aprovada nos oito viewports; offline real aprovado, incluindo ausência de pré-cache de capas, falha de vias, retomada, recarga, pesquisa e mapa offline. GitHub Pages publicou com sucesso.

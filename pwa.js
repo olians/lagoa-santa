@@ -4,6 +4,7 @@
 const $=id=>document.getElementById(id);
 let promptEvent=null,registration=null,refreshRequested=false,preparing=false;
 function status(message){$("pwaState").textContent=message;}
+function warmFonts(){if(navigator.serviceWorker?.controller)for(const name of ["dm-regular.woff","dm-bold.woff"])fetch("./"+name).catch(()=>{});}
 function showUpdate(){if(registration?.waiting){$("pwaUpdate").hidden=false;$("pwaUpdate").textContent="Nova versão disponível · atualizar";}}
 function showPanel(){
  $("pwaPanel").showModal();
@@ -44,12 +45,13 @@ if(!("serviceWorker" in navigator))return;
 window.addEventListener("load",()=>{
  // Keep registration and the first cache download off the critical rendering path.
  navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{
-  registration=reg;showUpdate();
+  registration=reg;showUpdate();warmFonts();
   reg.addEventListener("updatefound",()=>reg.installing?.addEventListener("statechange",showUpdate));
  }).catch(()=>{if($("pwaPanel").open)status("Não foi possível preparar o uso offline. Tente novamente mais tarde.");});
 }, {once:true});
 navigator.serviceWorker.addEventListener("controllerchange",()=>{
  if(refreshRequested){location.reload();return;}
+ warmFonts();
  if($("pwaPanel").open)status("Guia básico disponível offline neste navegador.");
 });
 })();
