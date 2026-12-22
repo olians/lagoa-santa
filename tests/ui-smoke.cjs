@@ -17,7 +17,7 @@ async function run(){
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:["--no-sandbox"]});
   for(const [width,height] of [[320,700],[360,740],[390,844],[412,915],[768,1024],[1024,768],[1440,900],[390,420]]){
    const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"});
-   const page=await context.newPage();const errors=[];
+   const page=await context.newPage();const errors=[],requests=[];page.on("request",r=>requests.push(new URL(r.url()).pathname));
    page.on("pageerror",err=>errors.push(err.stack||err.message));
    await page.goto(url);await page.locator("body[data-screen=home]").waitFor();
    const visible=async s=>assert(await page.locator(s).isVisible(),s+" deve estar visível");
@@ -26,6 +26,7 @@ async function run(){
    };
    for(const s of ["#primaryNav","#home","#explore","#mapTab","#fav","#find","#filter","#theme"]){await visible(s);await inside(s);}
    assert.equal(await page.locator("body").getAttribute("data-surface"),width<=820?"list":"split");
+   if(width<=820)assert(!requests.some(u=>/leaflet\.js|mapa\.js|vias\.geojson/.test(u)),"mapa não deve carregar na lista inicial mobile");
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"overflow horizontal");
    await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");
    const first=page.locator("#list .item").first();await first.waitFor();
@@ -36,7 +37,7 @@ async function run(){
    assert.equal(await page.locator("#q").inputValue(),"Central Farma");
    await page.waitForFunction(()=>document.activeElement===document.querySelector("#list .item"));
    await page.locator("#mapView").click();assert.equal(await page.locator("body").getAttribute("data-surface"),width<=820?"map":"split");
-   await visible("#map");await inside("#mapToolbar");
+   await visible("#map");await page.locator("#map.leaflet-container .dot").first().waitFor();await inside("#mapToolbar");
    await page.locator(width<=820?"#mapToList":"#listView").click();await visible("#list .item");
    assert.equal(await page.locator("#q").inputValue(),"Central Farma");
    await page.locator("#list .quick-save").first().click();

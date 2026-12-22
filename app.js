@@ -4,11 +4,10 @@ async function readLocal(name) {
   return r.json();
 }
 async function boot(){
- const [data,boundary]=await Promise.all([readLocal("empresas.min.json"),readLocal("limites_municipais.geojson")]);
+ const data=await readLocal("empresas.min.json");
  const archived = new Map(data.filter(d=>d.oculto).map(d=>[d.id,d]));
  const consolidated = data.filter(d=>d.mesclado_em).map(d=>[d.id,d.mesclado_em]);
  data.splice(0,data.length,...data.filter(d=>!d.oculto));
- const vias=null,distritos=null,background=null;
  document.getElementById('boot').remove();
  const icoPaths = {
   home: '<path d="m3 10 9-7 9 7v11h-6v-7H9v7H3z"/>',
@@ -102,26 +101,7 @@ const uniq = (k) =>
     "#6a416d",
     "#007881",
   ];
-const get = (k) => {
-    try {
-      return JSON.parse(localStorage.getItem("ls" + k)) || [];
-    } catch {
-      return [];
-    }
-  },
-  put = (k, v) => {
-    try {
-      localStorage.setItem("ls" + k, JSON.stringify(v));
-    } catch {}
-  };
-function storedList(key) {
-  const val=get(key);
-  return Array.isArray(val) ? val.filter(x=>typeof x==="string") : [];
-}
-function safeUrl(raw) {
-  if(typeof raw!=="string" || !/^https?:\/\//i.test(raw) || /[\s\\]/.test(raw))return "";
-  try { const u=new URL(raw); return !u.username&&!u.password&&["http:","https:"].includes(u.protocol)?u.href:""; }catch{return ""}
-}
+const {get,put,storedList,safeUrl}=LagoaStorage;
 // Mantém favoritos e links de fichas consolidadas.
 const redirects = new Map(Object.entries({
   "e7e77c5c-1366-4c77-9c60-9e197c3eafe3": "9a104f4e-64cf-4673-ae83-8d1898fe9169",
@@ -176,8 +156,8 @@ for(const k of checks){
 }
 $("situacao").parentElement.hidden=true;
 $("options").insertAdjacentHTML("afterend","<p>As contagens indicam fichas cadastradas na categoria. Serviços sem evidência não são tratados como confirmados. O raio considera apenas pontos mapeados.</p>");
-const dist = (d) =>
-  LagoaBusca.geographic(d,pos);
+let lastPosition=null,distances=new Map();
+const dist=d=>{if(lastPosition!==pos){lastPosition=pos;distances.clear();}if(!distances.has(d.id))distances.set(d.id,LagoaBusca.geographic(d,pos));return distances.get(d.id);};
 const addr = (d) =>
     [d.endereco, d.numero, d.complemento, d.bairro]
       .filter(Boolean)
@@ -336,298 +316,45 @@ const topics=[
 $("categories").innerHTML=topics.map(([n,q,k,c])=>'<button data-query="'+esc(q)+'" style="--tint:'+c+'">'+(art[k]?'<svg aria-hidden="true" viewBox="0 0 64 64">'+art[k]+'</svg>':icon(k))+'<span>'+n+'</span></button>').join("");
 const small=()=>matchMedia("(max-width:820px)").matches;
 
-const map = L.map("map", {
-  zoomControl: false,
-  minZoom: 10,
-  maxZoom: 19,
-  zoomSnap: 0.25,
-  zoomDelta: 1,
-  zoomAnimation: false,
-  preferCanvas: true,
-  attributionControl: false,
-  markerZoomAnimation: false,
-});
-const original = () =>
-  map.setView(
-    [-19.6367, -43.8944],
-    Math.min(
-      15.25,
-      Math.max(
-        12.5,
-        Math.log2(
-          ((Math.min(map.getSize().x, map.getSize().y) / 0.024) * 360) / 256,
-        ),
-      ),
-    ),
-    { animate: false },
-  );
-original();
-L.control
-  .attribution({ prefix: false })
-  .addTo(map)
-  .addAttribution(
-    'IBGE · Overture · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · ESA',
-  );
-const onlineLayer = L.tileLayer(
-  "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  { maxZoom: 19 },
-);
-const line = L.geoJSON(boundary, {
-  style: { weight: 2, color: "#368c82", dashArray: "8 6", fill: false },
-  interactive: false,
-}).addTo(map);
-const distr = L.geoJSON(distritos, {
-  style: { color: "#266458", weight: 2, dashArray: "4 6", fillOpacity: 0.05 },
-  onEachFeature: (f, l) =>
-    l.bindTooltip(esc(f.properties.nome), { sticky: true }),
-});
-const grouped = new Map();
-const markers = L.layerGroup().addTo(map),
-  labelsLayer = L.layerGroup().addTo(map);
-const streets = [[], []],
-  canals = {},
-  ruas = L.layerGroup().addTo(map);
-const texts = [
-  ["Lagoa Central", -19.6372, -43.8942, "water"],
-  ["Centro", -19.6279, -43.896],
-  ["Várzea", -19.6387, -43.8851],
-  ["Santos Dumont", -19.6443, -43.9046],
-  ["Lundcéia", -19.6325, -43.9016],
-  ["Joá", -19.6438, -43.8799],
-  ["Bela Vista", -19.637, -43.9062],
-  ["Recanto da Lagoa", -19.6461, -43.8877],
-  ["Jardim Ipê", -19.6546, -43.9135],
-  ["Vila Maria", -19.5971, -43.9079],
-  ["Sobradinho", -19.6234, -43.8949],
-  ["Campinho", -19.5732, -43.9179],
-  ["Palmital", -19.586, -43.9025],
-  ["Aeronautas", -19.6688, -43.8928],
-  ["Lagoa Olhos d’Água", -19.6482, -43.9101, "water"],
-];
-let named=[], roads=[], loadingMap;
-function populateBase(vias,background){
-for (let k of ["grass", "shrub", "forest", "park", "water"]) {
-  const geo = { type: "MultiPolygon", coordinates: background[k] };
-  canals[k] = L.geoJSON(geo, {
-    interactive: false,
-    style: {
-      stroke: false,
-      fillOpacity: 1,
-      fillColor: {
-        grass: "#e1ecd5",
-        shrub: "#d6e9cf",
-        forest: "#c8e5ca",
-        park: "#b4dfb9",
-        water: "#91d5f0",
-      }[k],
-    },
-  }).addTo(ruas);
+let mapModule=null,mapPromise=null,idleMap=null,requestedView=null;
+const mapVisible=()=>document.body.dataset.surface!=="list";
+function script(src){return new Promise((resolve,reject)=>{const el=document.createElement("script");el.src="./"+src;el.async=true;el.onload=resolve;el.onerror=()=>{el.remove();reject(new Error(src));};document.head.append(el);});}
+function mapStyle(){if(document.getElementById("mapStyle"))return Promise.resolve();return new Promise((resolve,reject)=>{const el=document.createElement("link");el.id="mapStyle";el.rel="stylesheet";el.href="./mapa.css";el.onload=resolve;el.onerror=()=>{el.remove();reject(new Error("mapa.css"));};document.head.append(el);});}
+function ensureMap(){
+ if(mapModule)return Promise.resolve(mapModule);
+ if(mapPromise)return mapPromise;
+ const container=$("map");container.classList.add("pending");
+ $("mapLoading").hidden=false;$("mapLoading").textContent="Preparando mapa…";
+ mapPromise=Promise.all([window.L?Promise.resolve():script("leaflet.js"),window.LagoaMapa?Promise.resolve():script("mapa.js"),mapStyle(),readLocal("limites_municipais.geojson")]).then(([, , ,boundary])=>{
+  // A rapid return to the list must not initialise Leaflet in a zero-size container.
+  if(!mapVisible()){mapPromise=null;return null;}
+  mapModule=LagoaMapa.create({boundary,readLocal,$,esc,icon,symbol,show,say,selectRecord,item,isApprox,updatePeek,getState:()=>({res,pos,chosen,sel})});
+  $("mapLoading").hidden=true;
+  mapModule.invalidateSize({pan:false});mapModule.frame(true);mapModule.draw();mapNeedsFrame=false;
+  if(requestedView){mapModule.setView(...requestedView);requestedView=null;mapModule.draw();}
+  return mapModule;
+ }).catch(()=>{mapPromise=null;$("mapLoading").hidden=false;$("mapLoading").textContent="Mapa indisponível · tentar novamente";say("A lista continua disponível. Tente abrir o mapa novamente.");return null;});
+ return mapPromise;
 }
-for (let f of vias.features)
-  streets[+f.properties.eixo].push(...f.geometry.coordinates);
-
-for (let [k, col, w] of [
-  [0, "#dadbd1", 1.1],
-  [0, "#ffffff", 0],
-  [1, "#e5bc76", 1.45],
-  [1, "#ffdf97", 0],
-]) {
-  roads.push([
-    L.geoJSON(
-      { type: "MultiLineString", coordinates: streets[k] },
-      { interactive: false, style: { color: col, weight: 3 } },
-    ).addTo(ruas),
-    k,
-    w,
-  ]);
-}
-named = vias.features
-  .map((f) => {
-    let names = f.properties.nome
-      .replace(/^Avenida /, "Av. ")
-      .replace(/^Rua /, "R. ")
-      .replace("Getulio", "Getúlio")
-      .replace("Academico", "Acadêmico")
-      .replace("Joao", "João")
-      .replace("Guimaraes", "Guimarães")
-      .replace("Julio Clovis", "Júlio Clóvis");
-    let segments = f.geometry.coordinates
-      .flatMap((l) =>
-        l.slice(1).map(([x, y], i) => {
-          let [a, b] = l[i],
-            dx = x - a,
-            dy = (y - b) / 0.942;
-          return [
-            (b + y) / 2,
-            (x + a) / 2,
-            (Math.atan2(-dy, dx) * 180) / Math.PI,
-            Math.hypot(dx, dy),
-          ];
-        }),
-      )
-      .sort((a, b) => b[3] - a[3]);
-    return [names, segments, f.properties.eixo];
-  })
-  .sort((a, b) => b[2] - a[2] || b[1].length - a[1].length);
-  redrawBase();
-}
-if(vias)populateBase(vias,background);
-async function loadBase(){
-  if(vias||loadingMap)return loadingMap;
-  loadingMap=Promise.all(["vias.geojson","paisagem.json","distritos.geojson"].map(readLocal)).then(([v,b,d])=>{
-    populateBase(v,b);distr.addData(d);$("map").classList.remove("pending");$("loadMap")?.remove();map.invalidateSize();
-  }).catch(()=>{loadingMap=null;say("Mapa indisponível. Use a lista ou tente de novo.");});
-  return loadingMap;
-}
-if(!vias){
-  $("map").classList.add("pending");
-  const b=document.createElement("button");b.id="loadMap";b.className="solid";b.textContent="Abrir mapa local";
-  $("map").append(b);L.DomEvent.disableClickPropagation(b);b.onclick=loadBase;
-  map.on("dragstart zoomstart",loadBase);
-  $("controls").addEventListener("click",loadBase,true);
-}
-function redrawBase() {
-  const z = map.getZoom(),
-    { x: width, y: height } = map.getSize();
-  labelsLayer.clearLayers();
-  if (!map.hasLayer(ruas)) return;
-  for (let [layer, k, w] of roads)
-    layer.setStyle({
-      weight: w + Math.min(24, (k ? 5.4 : 3.1) * Math.pow(1.51, z - 15)),
-    });
-  const boxes = [];
-  function label(t, lat, lng, kind = "", angle = 0) {
-    let c = map.latLngToContainerPoint([lat, lng]),
-      x = c.x,
-      y = c.y;
-    if (x < 10 || y < 5 || x > width - 5 || y > height - 8) return false;
-    const l = t.length * (kind === "road" ? 5.7 : 7.8),
-      a = (angle * Math.PI) / 180,
-      dx = Math.max(14, Math.abs((Math.cos(a) * l) / 2)) + 10,
-      dy = 12 + Math.abs((Math.sin(a) * l) / 2);
-    if (
-      boxes.some(
-        ([i, j, w, h]) => Math.abs(i - x) < dx + w && Math.abs(j - y) < dy + h,
-      )
-    )
-      return false;
-    boxes.push([x, y, dx, dy]);
-    const html =
-      '<span class="place ' +
-      kind +
-      '" style="transform:translate(-50%,-50%) rotate(' +
-      angle +
-      'deg)">' +
-      esc(t) +
-      "</span>";
-    L.marker([lat, lng], {
-      keyboard: false,
-      interactive: false,
-      icon: L.divIcon({ html, className: "placeWrap", iconSize: [0, 0] }),
-    }).addTo(labelsLayer);
-    return true;
-  }
-  if (z < 12) {
-    label("Lagoa Santa", -19.635, -43.894);
-    return;
-  }
-  if (z > 13) texts.forEach((t) => label(...t));
-  if (z >= 14)
-    for (let [name, segments, main] of named) {
-      if (!main && z < 15.2) break;
-      if (boxes.length > (width * height) / (z >= 16 ? 7400 : 15800)) break;
-      for (let [y, x, a, l] of segments) {
-        if (
-          (l * 256 * Math.pow(2, z)) / 360 <
-          name.length * (main ? 2.25 : 3.6)
-        )
-          break;
-        if (label(name, y, x, "road", a > 90 ? a - 180 : a < -90 ? a + 180 : a))
-          break;
-      }
-    }
-}
-function showLayer(on) {
-  if (on) {
-    map.removeLayer(ruas);
-    onlineLayer.addTo(map);
-  } else {
-    map.removeLayer(onlineLayer);
-    ruas.addTo(map);
-    line.bringToFront();
-    if (map.hasLayer(distr)) distr.bringToFront();
-  }
-  redrawBase();
-}
-onlineLayer.on("tileerror", () => {
-  if (
-    map.hasLayer(onlineLayer) &&
-    !document.querySelector(".leaflet-tile-loaded")
-  ) {
-    showLayer(false);
-    say("Mapa online indisponível. Voltamos ao mapa local.");
-  }
-});
-$("layers").onclick = () => {
-  show(
-    '<h2>Mapa</h2><label><input type="radio" name="base" id="local"> Mapa local · funciona sem internet</label><label><input type="radio" name="base" id="osm"> OpenStreetMap · requer internet</label><label><input type="checkbox" id="district"> Limites dos distritos</label><p>Os nomes de bairros são referências aproximadas. As linhas do IBGE representam faces de quadra de 2022.</p><button class="solid" id="town">Ver município inteiro</button>',
-  );
-  $("local").checked = map.hasLayer(ruas);
-  $("osm").checked = !$("local").checked;
-  $("district").checked = map.hasLayer(distr);
-  $("local").onchange = () => showLayer(false);
-  $("osm").onchange = () => showLayer(true);
-  $("district").onchange = () =>
-    map.hasLayer(distr) ? map.removeLayer(distr) : distr.addTo(map);
-  $("town").onclick = () => {
-    $("box").close();
-    map.fitBounds(line.getBounds());
-  };
+$("mapLoading").onclick=()=>ensureMap().then(m=>m?.loadBase());
+$("map").classList.add("pending");
+for(const id of ["extent","plus","minus","layers"]){$(id).onclick=()=>ensureMap().then(m=>{if(m)$(id).click();});}
+const map={
+ invalidateSize:options=>mapModule?.invalidateSize(options),
+ setView:(...args)=>{if(mapModule)mapModule.setView(...args);else{requestedView=args;ensureMap();}},
+ panInside:(...args)=>mapModule?.panInside(...args)
 };
-for (let id of ["controls", "hint","mapToolbar","mapLegend","mapPeek"]) L.DomEvent.disableClickPropagation($(id));
-$("extent").onclick = () => frame(true);
-$("plus").onclick = () => map.zoomIn();
-$("minus").onclick = () => map.zoomOut();
-function frame(force = false) {
-  if (document.body.classList.contains("alone")) return;
-  const pts = res
-    .filter(LagoaInterface.validPoint)
-    .map((d) => [d.latitude, d.longitude]);
-  if (pts.length)
-    map.fitBounds(pts, {
-      paddingTopLeft: [32, 48],
-      paddingBottomRight: [62, 40],
-      maxZoom: 16.5,
-      animate: false,
-    });
-  else if (force) original();
+function draw(){
+ if(!mapVisible())return;
+ if(mapModule){mapModule.draw();return;}
+ // Home desktop gets a non-blocking map preview; results/maps request it immediately.
+ if(chosen||screen==="map"){ensureMap();return;}
+ if(idleMap===null){const run=()=>{idleMap=null;if(mapVisible())ensureMap();};idleMap=window.requestIdleCallback?requestIdleCallback(run,{timeout:1800}):setTimeout(run,180);}
 }
+function frame(force=false){if(mapModule&&mapVisible())mapModule.frame(force);}
+function original(){mapModule?.original();}
+function highlight(id,on){mapModule?.highlight(id,on);}
 function isApprox(d){return LagoaInterface.approx(d,CatalogoQualidade.state(d,"coordenadas").estado);}
-function draw() {
-  if(document.body.classList.contains("alone"))return;
-  if(res.some(LagoaInterface.validPoint))loadBase();
-  markers.clearLayers();grouped.clear();
-  const z=map.getZoom();
-  if(pos&&chosen)L.circleMarker(pos,{radius:7,color:"white",fillColor:"#0670d0",fillOpacity:1}).addTo(markers);
-  const entries=res.filter(LagoaInterface.validPoint).map(d=>{const p=map.project([d.latitude,d.longitude]);return {id:d.id,x:p.x,y:p.y,d};});
-  for(const {items} of LagoaInterface.cluster(entries,44)){
-    const a=items.map(x=>x.d),d=a[0],n=a.length,[glyph,color]=symbol(d);
-    const pt=n===1?[d.latitude,d.longitude]:[a.reduce((t,x)=>t+x.latitude,0)/n,a.reduce((t,x)=>t+x.longitude,0)/n];
-    const title=n>1?n+" locais agrupados":d.nome+(isApprox(d)?" · localização aproximada":"");
-    const selected=a.some(x=>x.id===sel);
-    const html=n>1?'<div class="cluster-pin">'+n+'</div>':'<div class="pointer '+(isApprox(d)?"approx-pin":"")+'" style="--pin:'+color+'">'+icon(glyph)+'</div>';
-    const m=L.marker(pt,{icon:L.divIcon({className:"dot"+(selected?" selected-pin":""),iconSize:[44,48],iconAnchor:[22,n>1?24:45],html}),title,keyboard:true,riseOnHover:true,zIndexOffset:selected?900:0}).addTo(markers);
-    a.forEach(x=>grouped.set(x.id,m));
-    m.getElement().setAttribute("aria-label",title);
-    m.bindTooltip(esc(title),{offset:[0,-39],direction:"top"});
-    m.on("click",()=>{
-      if(n===1)selectRecord(d,true);
-      else if(z>=18||a.every(x=>x.latitude===d.latitude&&x.longitude===d.longitude))show("<h2>"+n+" locais neste agrupamento</h2>"+a.map(x=>item(x)).join(""));
-      else map.fitBounds(a.map(x=>[x.latitude,x.longitude]),{padding:[55,55],maxZoom:Math.min(19,z+3),animate:false});
-    });
-  }
-  updatePeek();
-}
 function updatePeek(){
   const d=res.find(x=>x.id===sel),peek=$("mapPeek");
   peek.hidden=!d||!LagoaInterface.validPoint(d)||document.body.classList.contains("alone");
@@ -641,7 +368,7 @@ function updatePeek(){
 }
 function updateSelection(){
   document.querySelectorAll("#list .item").forEach(el=>{const on=el.dataset.id===sel;el.classList.toggle("selected",on);if(on)el.setAttribute("aria-current","true");else el.removeAttribute("aria-current");});
-  for(const m of new Set(grouped.values())){const on=grouped.get(sel)===m;m.getElement()?.classList.toggle("selected-pin",on);m.setZIndexOffset(on?900:0);}
+  mapModule?.updateSelection();
   updatePeek();
 }
 function selectRecord(d,scroll=false){
@@ -652,22 +379,6 @@ function selectRecord(d,scroll=false){
   if(scroll&&document.body.dataset.surface!=="map")$("list").querySelector(".item.selected")?.scrollIntoView({block:"nearest"});
 }
 
-map.on("moveend", redrawBase);
-map.on("zoomend", draw);
-redrawBase();
-new ResizeObserver(() => {
-  map.invalidateSize({ pan: false });
-  redrawBase();
-}).observe($("map"));
-
-function highlight(id, on) {
-  const m = grouped.get(id);
-  if (!m || !m.getElement()) return;
-  m.getElement().classList.toggle("highlight", on);
-  m.setZIndexOffset(on || grouped.get(sel)===m ? 900 : 0);
-  if (on) m.openTooltip();
-  else m.closeTooltip();
-}
 for (const event of ["mouseover", "mouseout", "focusin", "focusout"])
   $("list").addEventListener(event, (e) => {
     const el = e.target.closest(".item");
@@ -773,6 +484,7 @@ function viewportHeight(){
 window.visualViewport?.addEventListener("resize",viewportHeight);window.addEventListener("resize",viewportHeight);
 document.addEventListener("focusin",viewportHeight);document.addEventListener("focusout",()=>setTimeout(viewportHeight,0));viewportHeight();
 
+let lastSearch=null,recentKey=null;
 function search(reframe = true, preview=false) {
   const query=norm($("q").value),km=+$("km").value;
   const active=combo.filter(k=>$(k).value).concat(checks.filter(k=>$(k).checked));
@@ -781,14 +493,14 @@ function search(reframe = true, preview=false) {
   const selecting=!!(query.length>=2||active.length||only||showAll||preview);
   const effectiveSort=sortTouched?sortMode:(parsed.flags.has("near")&&pos?"distance":sortMode);
   const now=new Date();
-  const output=selecting?searchEngine.search($("q").value,{
-    all:true,pos,sort:effectiveSort,now,
+  const key=JSON.stringify([$("q").value,active.map(k=>[k,checks.includes(k)?$(k).checked:$(k).value]),only,only?[...fav]:null,pos,effectiveSort,selecting,Math.floor(+now/60000)]);
+  const output=lastSearch?.key===key?lastSearch.output:selecting?searchEngine.search($("q").value,{
+    all:true,pos,sort:effectiveSort,now,parsed,
     filter:d=>(!only||fav.has(d.id))&&!active.some(k=>k==="km"?dist(d)>km:checks.includes(k)?!fieldAvailable(d,k,now):$(k).value!==(d[k]||"Não informado"))
   }):{rows:[],intent:parsed,exactCount:0};
   if(preview)return output.rows.length;
-  currentSearch=output;
-  res=output.rows.map(x=>x.d);
-  resultMeta=new Map(output.rows.map(x=>[x.d.id,x]));
+  lastSearch={key,output};
+  if(currentSearch!==output){currentSearch=output;res=output.rows.map(x=>x.d);resultMeta=new Map(output.rows.map(x=>[x.d.id,x]));}
   chosen=selecting;
   $("sort").value=effectiveSort;
   $("q").placeholder=only?"Buscar nos salvos":small()?"O que você precisa?":"Ex. farmácia 24h, pizza que entrega…";
@@ -839,6 +551,7 @@ function search(reframe = true, preview=false) {
     map.invalidateSize({ animate: false, pan: false });
     if(document.body.dataset.surface!=="list"){frame(true);mapNeedsFrame=false;}
   }
+  const nextRecent=JSON.stringify(hist);if(recentKey!==nextRecent){recentKey=nextRecent;
   $("recent").innerHTML = hist.length
     ? '<div class="row"><h2>Buscas recentes</h2><button data-erase>Limpar</button></div><div class="chips">' +
       hist
@@ -854,7 +567,9 @@ function search(reframe = true, preview=false) {
         .join("") +
       "</div>"
     : "";
+  }
 }
+let renderedListHTML=null;
 function list() {
   const before=$("list").scrollTop;
   const groupTitles={0:"Opções compatíveis",1:"Alternativas · informação a confirmar",2:"Alternativas · outros critérios",3:"Referências relacionadas · serviço não confirmado"};
@@ -877,7 +592,7 @@ function list() {
       (only?"":'<div class="empty-options"><small>'+(suggested.length?"Experimente":"Buscas úteis")+'</small>'+fallback.map(v=>'<button data-query="'+esc(v)+'">'+esc(v)+'</button>').join("")+'</div>')+
       '<button id="clean">Explorar categorias</button></div>';
   }
-  $("list").innerHTML=html;$("list").scrollTop=before;updateSelection();
+  if(renderedListHTML!==html){$("list").innerHTML=html;renderedListHTML=html;} $("list").scrollTop=before;updateSelection();
   if($("more"))$("more").onclick=()=>{const offset=limit;limit+=48;list();$("list").querySelectorAll(".resultRow .item")[offset]?.focus()};
   if($("clean"))$("clean").onclick=()=>navigate("home");
   if($("relaxFilters"))$("relaxFilters").onclick=()=>{for(const k of [...combo,"km"])$(k).value="";for(const k of checks)$(k).checked=false;showAll=true;search();};
@@ -885,7 +600,7 @@ function list() {
 function toggleSaved(id){
   if(!data.some(d=>d.id===id))return;
   fav.has(id)?fav.delete(id):fav.add(id);
-  put("fav",[...fav]);$("badge").textContent=fav.size||"";
+  put("fav",[...fav]);renderedListHTML=null;$("badge").textContent=fav.size||"";
   say(fav.has(id)?"Estabelecimento salvo":"Removido dos salvos");
   if(only&&!fav.has(id)){search(false);if($("box").open)$("box").close();return;}
   const d=data.find(x=>x.id===id);
@@ -934,7 +649,7 @@ $("find").onsubmit = (e) => {
 $("q").oninput = () => {
   if (!$("q").value) showAll = screen!=="home";
   clearTimeout(inputTimer);hideIdeas();
-  inputTimer=setTimeout(()=>{search();ideas()},130);
+  inputTimer=setTimeout(()=>{search();ideas()},220);
 };
 $("q").onkeydown = (e) => {
   if (e.key === "Escape") {
@@ -1218,7 +933,7 @@ function share(id) {
   if(!id&&sortTouched&&sortMode!=="relevance")p.set("ordem",sortMode);
   if (showAll && !id) p.set("todos", "1");
   let hash = "#" + p.toString(),
-    u = location.href.split("#")[0] + hash;
+    u = location.protocol==="file:"?location.href.split("#")[0]+hash:new URL("./",location.href).href+hash;
   show(
     "<h2>Compartilhar</h2><p>" +
       (location.protocol === "file:"
@@ -1455,5 +1170,5 @@ for (let modal of [$("box"), $("filters"),$("locationDialog")]) {
 }
 
 }
-boot().catch(()=>{document.body.innerHTML='<main><section><h1>Não foi possível carregar o guia</h1><p>Confira sua conexão ou abra a edição portátil.</p><button class="solid">Tentar novamente</button></section></main>';document.querySelector('button').onclick=()=>location.reload()});
-if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>console.warn('Cache offline indisponível'));
+boot().catch(err=>{console.error("Guia indisponível",err);let el=document.getElementById("boot");if(!el){el=document.createElement("div");document.body.prepend(el);}el.id="boot";el.innerHTML='<p>Não foi possível carregar o guia. Confira a conexão.</p><button class="solid" id="retryBoot">Tentar novamente</button> <a href="./guia/">Consultar catálogo em páginas leves</a>';document.getElementById("retryBoot").onclick=()=>location.reload();});
+

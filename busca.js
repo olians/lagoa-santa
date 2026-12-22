@@ -47,21 +47,32 @@
   };
   const aliases=new Map();
   for(const [key,[a]] of Object.entries(concepts))for(const w of a.split(" "))aliases.set(w,key);
+  // Bounded rolling rows retain adjacent transpositions without allocating a matrix.
+  const fuzzyCache=new Map(),aliasCache=new Map();
+  function memo(cache,k,compute,max){if(cache.has(k))return cache.get(k);const result=compute();if(cache.size>=max)cache.delete(cache.keys().next().value);cache.set(k,result);return result;}
   // Restricted edit distance: 1 for ordinary words, 2 only for long words.
   function edit(a,b,limit=1){
     if(a===b)return 0;
     if(Math.abs(a.length-b.length)>limit)return limit+1;
-    const d=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
-    for(let i=0;i<=a.length;i++)d[i][0]=i;
-    for(let j=0;j<=b.length;j++)d[0][j]=j;
-    for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
-      d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]!==b[j-1]?1:0));
-      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+    let older=new Uint16Array(b.length+1),prev=Uint16Array.from({length:b.length+1},(_,i)=>i),cur=new Uint16Array(b.length+1);
+    for(let i=1;i<=a.length;i++){
+      cur[0]=i;
+      for(let j=1;j<=b.length;j++){
+        cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]!==b[j-1]?1:0));
+        if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])cur[j]=Math.min(cur[j],older[j-2]+1);
+      }
+      [older,prev,cur]=[prev,cur,older];
     }
-    return d[a.length][b.length];
+    return prev[b.length];
   }
-  function fuzzy(a,b){return a.length>=4&&b.length>=4&&a[0]===b[0]&&edit(a,b,a.length>=8?2:1)<=(a.length>=8?2:1)}
-  function synonym(t){
+  function fuzzy(a,b){
+    if(a.length<4||b.length<4||a[0]!==b[0])return false;
+    const limit=a.length>=8?2:1;
+    if(Math.abs(a.length-b.length)>limit)return false;
+    return memo(fuzzyCache,a+"\0"+b,()=>edit(a,b,limit)<=limit,4096);
+  }
+  function synonym(t){return memo(aliasCache,t,()=>resolveSynonym(t),256);}
+  function resolveSynonym(t){
     if(aliases.has(t))return aliases.get(t);
     if(t.length<5)return null;
     // Prefer distance 1 and require an unambiguous concept, not first dictionary entry.
@@ -125,14 +136,14 @@
     "Farmácia","Farmácia 24 horas","Restaurante","Restaurante aberto agora","Pizza","Pizza que entrega","Veterinário perto de mim","Loja de material de construção","Lugar para almoçar com crianças","Encanador","Eletricista","Padaria","Mercado","Posto de combustível","Hamburgueria","Pet shop","Gás","Água mineral","Marmitex","Sorveteria","Cafeteria","Salão de beleza","Barbearia","Mecânico","Dentista","Hotel","Pousada"
   ];
   function create(records){
+    const classificationRules=Object.entries(concepts).map(([key,[,pattern]])=>[key,new RegExp(pattern)]);
     const items=records.filter(d=>d&&!d.oculto&&d.id&&d.nome).map(d=>{
       const name=norm(d.nome),sub=norm(d.subcategoria),cat=norm(d.categoria),hood=norm(d.bairro),address=norm(d.endereco);
       const specific=norm([d.produtos,d.servicos,d.palavras_chave].filter(Boolean).join(" "));
       const desc=norm(d.descricao);
       const sets=[name,sub,cat,specific,hood,address,desc].map(s=>new Set(tokens(s)));
       const keys=new Set();
-      for(const [key,[,pattern]] of Object.entries(concepts)){
-        const rx=new RegExp(pattern);
+      for(const [key,rx] of classificationRules){
         if(rx.test(sub))keys.add(key);
       }
       for(const t of tokens(name+" "+specific))if(aliases.has(t))keys.add(aliases.get(t));
@@ -142,8 +153,9 @@
     });
     const neighborhoods=[...new Set(items.map(x=>x.d.bairro).filter(Boolean))].map(v=>({label:v,n:norm(v)})).sort((a,b)=>b.n.length-a.n.length||cmp(a.label,b.label));
     const vocabulary=[...new Set(items.flatMap(x=>[...x.sets[0],...x.sets[1],...x.sets[3]]))];
-    const names=new Set(items.map(x=>x.name));
-    function parse(raw){
+    const names=new Set(items.map(x=>x.name)),parseCache=new Map();
+    function parse(raw){return memo(parseCache,String(raw??""),()=>parseRaw(raw),32);}
+    function parseRaw(raw){
       const original=norm(raw),flags=new Set();
       let q=original;
       // A business's exact name is never broken into modifiers or location.
@@ -169,7 +181,7 @@
         }
       }
       const w=meaningful(q).map(t=>({t,key:synonym(t)}));
-      return {original,raw:String(raw||""),exact,flags,hood,words:w,base:q};
+      return {original,raw:String(raw||""),exact,flags,hood,words:w,base:q,phrase:w.map(x=>x.t).join(" ")};
     }
     function tokenScore(x,{t,key},allowFuzzy){
       const [name,sub,cat,specific,hood,address,desc]=x.sets;
@@ -198,7 +210,7 @@
       if(p.original&&x.name===p.original)return {score:100000,exact:true};
       if(!p.words.length)return {score:0,exact:false};
       // Strong, complete name phrase outranks any category-only match.
-      const phrase=p.words.map(w=>w.t).join(" ");
+      const phrase=p.phrase;
       let score=0;
       for(const w of p.words){
         const s=tokenScore(x,w,allowFuzzy);if(!s)return null;score+=s;
@@ -220,7 +232,7 @@
       return false;
     }
     function search(raw,opts={}){
-      const p=parse(raw),now=opts.now||new Date(),pos=opts.pos||null,sort=opts.sort||"relevance";
+      const p=opts.parsed||parse(raw),now=opts.now||new Date(),pos=opts.pos||null,sort=opts.sort||"relevance";
       if((!p.original&&!opts.all)||(p.original&&!p.exact&&!p.words.length&&!p.hood&&!p.flags.size))return {rows:[],intent:p,exactCount:0};
       let candidates=items.filter(x=>!opts.filter||opts.filter(x.d));
       let rows=candidates.map(x=>({x,m:lex(x,p,false)})).filter(o=>o.m);

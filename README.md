@@ -6,7 +6,7 @@ A edição web reúne 795 fichas visíveis da base original de 21/12/2026, com r
 
 ## Como testar
 
-Execute `python -m http.server 8675` na raiz e abra http://localhost:8675/. A primeira visita precisa de conexão para instalar o cache. O mapa local funciona offline depois da instalação. Rotas e contatos externos podem exigir internet.
+Execute `python -m http.server 8675` na raiz e abra http://localhost:8675/. A primeira visita precisa de conexão para preparar o núcleo offline. Em **Instalar ou preparar uso offline**, baixe o mapa e as imagens separadamente. O mapa também é armazenado conforme usado; recursos externos ainda precisam de conexão. Rotas e contatos externos podem exigir internet.
 
 ## Publicação
 
@@ -20,7 +20,7 @@ Na edição publicada, fichas ocultas mantêm apenas ID e, quando existente, red
 
 [Andamento da pesquisa de Instagram das 200 fichas](retomada-instagram.md)
 
-[Revisão das 78 fichas com Instagram sem foto](revisao-fotos.md). As imagens são armazenadas localmente; a fonte da imagem é exibida na ficha quando documentada. Os cartões mostram Instagram e WhatsApp cadastrados; a ligação permanece na ficha completa.
+[Revisão das 78 fichas com Instagram sem foto](revisao-fotos.md). As imagens são armazenadas localmente; a fonte da imagem é exibida na ficha quando documentada. Os cartões oferecem ações rápidas de contato, rota e salvamento; WhatsApp só aparece como confirmado quando há evidência.
 
 ## Transparência e solicitações
 
@@ -32,3 +32,9 @@ Na edição publicada, fichas ocultas mantêm apenas ID e, quando existente, red
 Revisão de qualidade em 22/12/2026: 795 empresas visíveis; 1.127 registros ocultos minimizados, preservando todos os IDs e 24 consolidações. Consulte [relatório e contrato de dados](docs/qualidade-catalogo.md).
 
 Validação: `python scripts/validar_catalogo.py` e `node --test tests/catalogo.test.js`. O histórico anterior não foi reescrito.
+
+## Manutenção e publicação
+
+Antes de publicar uma alteração em dados, interface, imagens ou arquivos de cache, execute `python scripts/gerar_publicacao.py`. Isso sincroniza as páginas estáticas em `guia/`, o sitemap e o manifesto de integridade `release.js`. Remova páginas de fichas que deixaram de atender aos critérios executando o mesmo gerador. Confirme com `python scripts/gerar_publicacao.py --check`, `python scripts/validar_publicacao.py`, os testes de catálogo e a suíte de navegador. Não edite arquivos gerados à mão.
+
+[Arquitetura, performance, SEO e PWA](docs/revisao-performance.md). A hospedagem continua no GitHub Pages, sem backend, rastreamento ou serviços pagos.

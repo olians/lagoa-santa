@@ -23,6 +23,10 @@ jobs:
           else
             python3 scripts/validar_catalogo.py
           fi
+      - name: Páginas estáticas e recursos de publicação
+        run: |
+          python3 scripts/gerar_publicacao.py --check
+          python3 scripts/validar_publicacao.py
       - name: Testes de catálogo e sintaxe
         run: |
           python3 -m unittest discover -s tests -p 'test_*.py'
@@ -31,3 +35,7 @@ jobs:
           node --check busca.js
           node --check interface.js
           node --check sw.js
+          node --check mapa.js
+          node --check pwa.js
+          node --check storage.js
+          node --check release.js

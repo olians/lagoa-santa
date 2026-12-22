@@ -1,0 +1,78 @@
+/* Reproducible lab comparison, offline smoke, no third-party traffic. */
+const {chromium}=require("playwright");
+const http=require("node:http"),fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),zlib=require("node:zlib");
+const ROOT=path.resolve(__dirname,".."),baseline=process.env.BASELINE_DIR;
+const mime={".js":"text/javascript",".css":"text/css",".html":"text/html",".json":"application/json",".geojson":"application/json",".svg":"image/svg+xml",".png":"image/png",".woff":"font/woff",".xml":"application/xml"};
+function serve(root,disable=()=>false){
+ const compressed=new Map();
+ const server=http.createServer((req,res)=>{
+  const u=new URL(req.url,"http://localhost"),name=decodeURIComponent(u.pathname.endsWith("/")?u.pathname+"index.html":u.pathname);
+  const f=path.resolve(root,"."+name);
+  if(disable(name)){res.writeHead(503);return res.end("Temporary failure");}
+  if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.writeHead(404);return res.end();}
+  const type=mime[path.extname(f)]||"application/octet-stream";
+  res.setHeader("Content-Type",type);res.setHeader("Cache-Control","no-store");
+  const canZip=/^(text\/|application\/(json|xml)|image\/svg)/.test(type)&&String(req.headers["accept-encoding"]).includes("gzip");
+  if(canZip){if(!compressed.has(f))compressed.set(f,zlib.gzipSync(fs.readFileSync(f)));const buf=compressed.get(f);res.setHeader("Content-Encoding","gzip");res.setHeader("Content-Length",buf.length);return res.end(buf);}
+  res.setHeader("Content-Length",fs.statSync(f).size);fs.createReadStream(f).pipe(res);
+ });
+ return new Promise(resolve=>server.listen(0,"127.0.0.1",()=>resolve({server,url:"http://127.0.0.1:"+server.address().port+"/"})));
+}
+async function lab(browser,root,label){
+ const {server,url}=await serve(root);const samples=[];
+ try{for(let run=0;run<3;run++){
+  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,serviceWorkers:"block",reducedMotion:"reduce"});
+  const page=await context.newPage();
+  await context.route("**/*",route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort());
+  await page.addInitScript(()=>{
+   window.lab={lcp:0,cls:0,events:[]};
+   try{new PerformanceObserver(list=>{for(const e of list.getEntries())window.lab.lcp=e.startTime;}).observe({type:"largest-contentful-paint",buffered:true});}catch{}
+   try{new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.lab.cls+=e.value;}).observe({type:"layout-shift",buffered:true});}catch{}
+   try{new PerformanceObserver(list=>{for(const e of list.getEntries())if(e.interactionId)window.lab.events.push(e.duration);}).observe({type:"event",buffered:true,durationThreshold:16});}catch{}
+  });
+  const cdp=await context.newCDPSession(page);
+  await cdp.send("Network.enable");await cdp.send("Network.setCacheDisabled",{cacheDisabled:true});
+  await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:150,downloadThroughput:1600000/8,uploadThroughput:750000/8,connectionType:"cellular3g"});
+  await cdp.send("Emulation.setCPUThrottlingRate",{rate:4});
+  await page.goto(url,{waitUntil:"domcontentloaded",timeout:60000});await page.locator("body[data-screen=home]").waitFor({timeout:60000});
+  const ready=await page.evaluate(()=>performance.now());
+  await page.waitForTimeout(1000);
+  const cold=await page.evaluate(()=>({lcp:Math.round(lab.lcp),cls:Number(lab.cls.toFixed(4)),resources:performance.getEntriesByType("resource").length,decoded:performance.getEntriesByType("resource").reduce((a,r)=>a+r.decodedBodySize,0),transfer:performance.getEntriesByType("resource").reduce((a,r)=>a+r.transferSize,0),mapRequested:performance.getEntriesByType("resource").some(r=>/leaflet\.js|mapa\.js|vias\.geojson/.test(r.name))}));
+  const before=await page.evaluate(()=>performance.now());
+  await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");await page.locator("#list .item").first().waitFor({timeout:60000});
+  await page.waitForTimeout(100);
+  const interaction=await page.evaluate(t=>({searchMs:Math.round(performance.now()-t),maxEventMs:lab.events.length?Math.max(...lab.events):null}),before);
+  samples.push({readyMs:Math.round(ready),...cold,...interaction});
+  await context.close();
+ }}finally{server.close();}
+ const median=k=>samples.map(s=>s[k]).sort((a,b)=>a-b)[1];
+ console.log("LAB "+JSON.stringify({label,samples,median:{readyMs:median("readyMs"),lcp:median("lcp"),cls:median("cls"),resources:median("resources"),decoded:median("decoded"),transfer:median("transfer"),searchMs:median("searchMs")}}));
+ if(label==="after")assert(samples.every(s=>!s.mapRequested),"mapa entrou no carregamento mobile");
+}
+async function offline(browser){
+ let failMap=true,optionalRequests=0;
+ const s=await serve(ROOT,p=>{if(p==="/vias.geojson")return failMap; if(p.startsWith("/capas/"))optionalRequests++;return false;});
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow",reducedMotion:"reduce"});
+ try{
+  const page=await context.newPage();const errors=[];page.on("pageerror",e=>errors.push(e.stack||e.message));
+  await page.goto(s.url);await page.locator("body[data-screen=home]").waitFor();
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:60000});
+  const core=await page.evaluate(async()=>{const keys=await caches.keys();const k=keys.find(k=>k.includes("-core-"));return (await (await caches.open(k)).keys()).length;});
+  assert.equal(core,11);assert.equal(optionalRequests,0,"instalação não deve baixar capas");
+  await page.locator("#pwaOpen").click();await page.locator("#downloadMap").click();
+  await page.waitForFunction(()=>document.querySelector("#pwaState")?.textContent.includes("Preparação parcial"),undefined,{timeout:60000});
+  failMap=false;await page.locator("#downloadMap").click();
+  await page.waitForFunction(()=>document.querySelector("#pwaState")?.textContent.includes("Preparação offline concluída"),undefined,{timeout:60000});
+  await page.keyboard.press("Escape");
+  await context.setOffline(true);await page.reload();await page.locator("body[data-screen=home]").waitFor();
+  await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");
+  const item=page.locator("#list .item").first();await item.waitFor();assert.match(await item.innerText(),/Central Farma/i);
+  await page.locator("#mapView").click();await page.locator("#map.leaflet-container .dot").first().waitFor();
+  assert.deepEqual(errors,[]);
+  console.log("OFFLINE OK · núcleo com 11 recursos, sem pré-cache de capas; falha cartográfica isolada, retomada e busca/mapa sem rede.");
+ }finally{await context.close();s.server.close();}
+}
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:["--no-sandbox"]});
+ try{if(baseline)await lab(browser,baseline,"before");await lab(browser,ROOT,"after");await offline(browser);}finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1});

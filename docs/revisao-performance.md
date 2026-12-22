@@ -1,0 +1,43 @@
+# Performance, PWA, indexação e manutenção — 22/12/2026
+
+Base de comparação: `3bf6ed956e96657355d08165fd62c3cf6a6c96a5`. O catálogo mantém o blob `52c400d442032828b39bde37d7443b9084bed655` (795 visíveis; IDs ocultos e consolidados preservados). Nenhuma informação comercial foi acrescentada ou inventada. A auditoria examinou a árvore de 542 entradas, os arquivos de aplicação, cache, mapa, busca, metadados, fluxos e automações existentes.
+
+## Inventário medido (bytes não comprimidos)
+
+| Recurso | Antes | Depois |
+|---|---:|---:|
+| Arquivos obrigatórios na instalação offline | 514 | 11 |
+| Bytes obrigatórios na instalação | 5.483.186 | 785.913 |
+| CSS crítico (fontes antes embutidas, Leaflet antes conjunto) | 117.675 | 48.628 |
+| JS inicial mobile, incluindo Leaflet antes da revisão | 242.225 | 92.123 |
+| Conjunto estático necessário para início mobile, incluindo fontes e catálogo | 1.008.888 | 826.542 |
+| Páginas do catálogo com HTML indexável | 0 | 42 |
+| URLs em sitemap | 3 | 45 |
+
+O mapa local completo (incluindo Leaflet, controlador, CSS, limite municipal, vias, paisagem e distritos) demanda 1.247.505 bytes não comprimidos, apenas quando aberto ou explicitamente preparado offline. As 493 capas públicas somam 3.317.749 bytes e não bloqueiam o núcleo. Os valores são tamanhos de arquivos, não bytes de rede observados nem tempos de carregamento. A hospedagem pode comprimir respostas.
+
+## Arquitetura
+
+- `index.html` + `app.css`: shell, busca e navegação já existentes; fontes WOFF originais separadas com fallback e troca não bloqueante. A busca inicia com preload de dados e scripts deferidos. As imagens continuam lazy.
+- `catalogo.js`: evidências, precisão e horários; `busca.js`: índice textual, ranking, intenção, sugestões, distância. Cache limitado de parsing e edit distance em três linhas; reutilização de resultados para a mesma consulta e estado no minuto atual. Debounce de 220 ms; submissão imediata. DOM de lista só substituído quando o HTML muda.
+- `interface.js`: funções puras de interface, agrupamento e filtros; `app.js`: coordenação de navegação, filtros e fichas; `storage.js`: preferências locais e URL segura.
+- `mapa.js`, `mapa.css` e Leaflet: carregamento demanda. Desktop inicial adia a inicialização até ociosidade; mobile lista não baixa mapa. Uma falha não substitui a lista. Agrupamentos são recriados quando a referência dos resultados, zoom, posição ou modo muda; rótulos cartográficos são coalescidos por frame.
+- `pwa.js`: instalação assistida, atualização consentida e download offline. `sw.js` usa `release.js` (lista determinística de hashes Git de recursos atuais). O núcleo é instalado integralmente antes da ativação, com verificação de bytes e fallback offline; um arquivo secundário não bloqueia a instalação. Recursos opcionais são baixados sob demanda, com lotes de quatro e retomada. A ativação remove caches de versões anteriores. Links externos não são armazenados. O usuário escolhe quando atualizar; após fechar todas as abas a nova versão também ativa normalmente.
+- `guia/`: 15 categorias, 14 bairros com ao menos oito registros e 12 fichas individuais com endereço confirmado em fonte pública, indicação presencial ou site confirmado e sem revisão de unidade/funcionamento. Fonte e data de endereço aparecem na ficha; não se declara operação atual, avaliação ou estoque. Bairros continuam sendo referências. IDs permanentes nas fichas; listagens encaminham às fichas interativas antigas quando não existe página individual. A lista e a busca originais continuam acessíveis.
+- `scripts/gerar_publicacao.py`: páginas estáticas, sitemap e manifesto versionado. `scripts/validar_publicacao.py`: links, canonicals, sitemap e hashes. Páginas de registros que deixam de cumprir critérios são removidas na próxima geração.
+- `404.html` e `offline.html`: caminhos de recuperação, noindex. Robôs: o arquivo existente já aponta para o sitemap; regras de robots só são efetivas na raiz do host, fora do controle do projeto GitHub Pages em subpasta.
+
+## Operação
+
+1. Edite a base e/ou código. Mantenha informações privadas fora do repositório.
+2. Execute `python scripts/gerar_publicacao.py`. Inclua todos os arquivos gerados e as exclusões de páginas antigas no commit.
+3. Execute `python scripts/gerar_publicacao.py --check`, `python scripts/validar_publicacao.py`, `python scripts/validar_catalogo.py`, `python -m unittest discover -s tests -p 'test_*.py'`, `node --test tests/*.test.js`.
+4. O push dispara qualidade, interface responsiva, laboratório de performance e Pages. A CI não edita a branch. A geração deve ser feita antes do commit e validada no checkout completo.
+5. Em caso de remoção de ficha, rode novamente o gerador e valide a ausência nos arquivos públicos. Uma cópia offline antiga em um aparelho desconectado só pode ser atualizada quando voltar a conectar; não prometer apagamento remoto de caches ou do histórico git.
+6. Para medir localmente: instale Playwright (1.51.1), configure `CHROME_PATH` ou Chromium e execute `node tests/ui-smoke.cjs` ou `node tests/performance.cjs`. `BASELINE_DIR` aponta para checkout separado da revisão de referência.
+
+## Escopo da medição
+
+O workflow Performance e offline compara três navegações frias em Chrome 390 × 844, CPU simulada 4×, 150 ms de latência, 1,6 Mbps download, 0,75 Mbps upload. O servidor local usa gzip para textos e bloqueia terceiros no laboratório. Registra LCP e soma de deslocamentos de layout sem entrada recente como aproximação conservadora de CLS durante a janela medida; registra prontidão e tempo de uma consulta explícita, transferências e quantidade de recursos. Isso **não** é medição de INP de campo. Alvos: LCP ≤ 2,5 s, INP ≤ 200 ms, CLS ≤ 0,1; dependem de dispositivos e rede. Search Console, CrUX e indexação efetiva não podem ser certificados por geração de sitemap. O teste offline usa service workers reais, provoca falha cartográfica, retoma download e pesquisa offline após recarregar. Resultados de CI devem ser consultados em Actions; não se alega aprovação antes da execução.
+
+Pendências: medição de campo sem rastreamento no próprio site (Search Console/CrUX onde houver cobertura), testes Safari/iOS e leitores de tela reais, simulação de quota esgotada e atualização de PWA instalada em múltiplas abas, verificação de links externos e confirmação de endereços/contatos adicionais. Separação adicional de filtros, fichas e compartilhamento pode ser gradual após estabilizar os testes; não foi feita uma reescrita total da aplicação.
