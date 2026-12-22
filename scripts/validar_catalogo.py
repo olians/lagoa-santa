@@ -103,7 +103,7 @@ def audit(data, boundary, exists, baseline=None):
             if not isinstance(e,dict) or e.get('estado') not in STATES or not url_ok(e.get('fonte','')) or not iso_date(e.get('consultado_em')): error(i,'evidência inválida '+field); continue
             counts['campos_documentados']+=1
             counts['estado_'+e['estado']]+=1
-            if e['estado']=='confirmado' and not x.get(field) and field!='coordenadas': error(i,'campo confirmado sem valor '+field)
+            if e['estado']=='confirmado' and (field not in x or x[field] is None or x[field]=='') and field!='coordenadas': error(i,'campo confirmado sem valor '+field)
             if e['estado']=='confirmado' and field=='coordenadas' and (lat is None or lon is None): error(i,'coordenada confirmada ausente')
         if 'horario_semana' in x:
             h=x['horario_semana']

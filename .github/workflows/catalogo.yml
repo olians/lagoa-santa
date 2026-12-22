@@ -26,6 +26,7 @@ jobs:
       - name: Testes de catálogo e sintaxe
         run: |
           python3 -m unittest discover -s tests -p 'test_*.py'
-          node --test tests/catalogo.test.js
+          node --test tests/*.test.js
           node --check app.js
+          node --check busca.js
           node --check sw.js

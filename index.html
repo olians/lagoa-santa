@@ -6,7 +6,7 @@
 <div class="right"><button id="near" data-ico="target" aria-label="Perto de mim"><span>Perto de mim</span></button><button id="theme" data-ico="moon" aria-label="Modo escuro" aria-pressed="false"></button><button id="info" data-ico="menu" aria-label="Menu e informações"></button></div></header>
 <main><aside aria-label="Explorar o guia"><div class="tools">
 <div class="eyebrow" data-ico="pin">Lagoa Santa, MG</div><h1>O que você procura?</h1>
-<div class="search"><form id="find" role="search"><label for="q" data-ico="search"></label><input type="search" id="q" placeholder="Buscar serviço" aria-label="Buscar empresa, produto ou serviço" autocomplete="off" aria-controls="ideas" aria-expanded="false" role="combobox" aria-autocomplete="list"><button type="button" id="clear" hidden aria-label="Limpar pesquisa" data-ico="x"></button><button type="submit" id="go" data-ico="arrow" aria-label="Buscar"></button></form>
+<div class="search"><form id="find" role="search"><label for="q" data-ico="search"></label><input type="search" id="q" placeholder="O que você precisa?" aria-label="Buscar empresa, produto ou serviço" autocomplete="off" aria-controls="ideas" aria-expanded="false" role="combobox" aria-autocomplete="list"><button type="button" id="clear" hidden aria-label="Limpar pesquisa" data-ico="x"></button><button type="submit" id="go" data-ico="arrow" aria-label="Buscar"></button></form>
 <button id="filter" aria-label="Filtros" title="Filtros" data-ico="filter"></button>
 <div id="ideas" role="listbox" aria-label="Sugestões de pesquisa" hidden></div></div>
 <div id="activeFilters"></div>
@@ -17,7 +17,7 @@
 <div id="postcard"></div><div id="paging"></div>
 <button id="join">Cadastrar negócio grátis</button><div id="recent"></div><footer class="guide-footer"><p>Guia comercial independente · não é um serviço oficial da Prefeitura.</p><nav class="legal-links" aria-label="Informações legais"><a href="./termos.html">Termos de uso</a><a href="./privacidade.html">Privacidade</a><a href="./solicitacao.html">Correção, remoção e contato</a></nav></footer>
 </div>
-<div id="results" hidden><div class="row"><button id="back" data-ico="back">Início</button><button id="switcher" data-ico="list">Só lista</button><button id="share" data-ico="share" aria-label="Compartilhar busca"></button></div><div id="count" role="status"></div><section id="list" aria-label="Resultados"></section></div>
+<div id="results" hidden><div class="row"><button id="back" data-ico="back">Início</button><button id="switcher" data-ico="list">Só lista</button><button id="share" data-ico="share" aria-label="Compartilhar busca"></button></div><div class="result-order"><label for="sort">Ordenar</label><select id="sort" aria-label="Ordenar resultados"><option value="relevance">Mais relevantes</option><option value="distance">Mais perto</option><option value="alpha">A–Z</option></select></div><div id="count" role="status" aria-live="polite"></div><section id="list" aria-label="Resultados"></section></div>
 </aside>
 <section id="map" aria-label="Mapa interativo de Lagoa Santa">
 <div id="hint" data-ico="search">Busque para ver os locais no mapa</div>
@@ -27,4 +27,4 @@
 <dialog id="box" aria-label="Detalhes do guia"><form method="dialog"><button class="x" aria-label="Fechar" data-ico="x"></button></form><article id="detail"></article></dialog>
 <dialog id="filters" aria-labelledby="refine"><form method="dialog"><button class="x" aria-label="Fechar" data-ico="x"></button></form><h2 id="refine">Filtros</h2><div id="options"></div><div class="row"><button id="reset">Limpar tudo</button><button class="solid" id="apply">Ver resultados</button></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="./leaflet.js"></script><script src="./catalogo.js"></script><script src="./app.js"></script></body></html>
+<script src="./leaflet.js"></script><script src="./catalogo.js"></script><script src="./busca.js"></script><script src="./app.js"></script></body></html>

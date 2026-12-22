@@ -2076,3 +2076,51 @@ summary {
 #detail .maintain .wrap{gap:8px;margin:10px 0}
 #detail .maintain button{padding:10px 12px;min-height:44px;text-align:left;flex:1 1 140px;justify-content:center}
 #detail .source-date,.independent-note{font-size:13px;line-height:1.5;color:var(--muted)}
+
+/* Search results: actionable, compact and consistent with the existing palette. */
+.result-order{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 3px}
+.result-order label{font-size:12px;font-weight:650;color:var(--muted);white-space:nowrap}
+.result-order select{width:auto;min-width:148px;max-width:76%;min-height:40px;padding:7px 26px 7px 9px;margin:0;font-size:14px;color:var(--ink);border:1px solid var(--line);background-color:var(--fog)}
+#count{display:flex;align-items:center;padding:8px 0;gap:4px}
+#count small{font-size:12px;line-height:1.4}
+#count .near-cta{min-height:44px;color:var(--teal);background:var(--light);padding:7px 12px}
+.result-group{font-size:12px;font-weight:750;color:var(--muted);margin:8px 6px 5px;padding:7px 9px;border-radius:8px;background:var(--fog);line-height:1.35}
+.resultRow{margin:7px 5px 9px;border:1px solid var(--line);border-radius:15px;background:var(--paper);overflow:hidden}
+.resultRow .item{padding:11px 10px 6px;gap:10px;align-items:flex-start;border-radius:14px 14px 0 0}
+.resultRow .item-copy{display:flex;flex-direction:column;gap:4px}
+.resultRow .item b{margin:0;font-size:16px}
+.item .digital-presence{display:inline-block;width:auto;vertical-align:middle;margin-left:4px;font-size:9px}
+.item .item-category,.item .address,.item .uncertain,.item .hours-evidence,.item .intent-note{display:block;font-size:12px;line-height:1.35}
+.item .uncertain{color:var(--muted)}
+.item .hours-evidence,#detail .hours-evidence{font-weight:650;color:var(--teal)}
+.item .hours-evidence span{display:inline}
+.item .intent-note{color:var(--ink);font-weight:650;border-left:2px solid var(--teal);padding-left:6px;margin-top:1px}
+.resultRow .quick{display:flex;align-items:center;gap:5px;padding:6px 9px 9px;flex-wrap:wrap;border-top:1px solid var(--line);margin:4px 0 0}
+.resultRow .quick a,.resultRow .quick button{min-height:44px;display:inline-flex;justify-content:center;align-items:center;gap:5px;padding:6px 9px;font-size:12px;font-weight:700;color:var(--teal);background:var(--light);border:1px solid transparent;border-radius:10px;text-decoration:none;white-space:nowrap;flex:1 1 auto}
+.resultRow .quick .icon{width:15px;height:15px;flex-shrink:0}
+.resultRow .quick .quick-save{background:var(--fog);color:var(--ink)}
+.resultRow .quick .quick-save[aria-pressed="true"]{background:var(--light);border-color:var(--teal);color:var(--teal)}
+.resultRow .quick .quick-save[aria-pressed="true"] svg{fill:currentColor}
+.resultRow .contact-note{display:block;margin:0 10px 8px;font-size:11px;line-height:1.3;color:var(--muted)}
+#detail .detail-essential{background:var(--fog);border-radius:14px;border:1px solid var(--line);padding:12px;margin:10px 0}
+#detail .detail-essential .detail-address{font-weight:650;color:var(--ink);margin:0 0 5px}
+#detail .detail-essential small{line-height:1.4;margin:4px 0}
+#detail .essential-actions{gap:7px;margin:10px 0}
+#detail .essential-actions a,#detail .essential-actions button{flex:1 1 115px;justify-content:center;text-align:center}
+#detail .essential-actions a[href^="tel:"]{background:var(--teal);color:var(--paper)}
+#detail .secondary-actions{gap:7px;margin:10px 0}
+.empty-options{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:14px 0}
+.empty-options small{width:100%}
+.empty-options button,.empty #clean,.empty #relaxFilters{min-height:44px;border-radius:10px;padding:8px 12px;color:var(--teal);background:var(--light)}
+.empty #relaxFilters{color:white;background:var(--teal)}
+@media(max-width:760px){
+ .searching .result-order{padding:3px 0}
+ #count{padding-block:6px}
+ .resultRow{margin:5px 3px 8px}
+ .resultRow .item i{width:38px;height:38px;border-radius:11px}
+ .resultRow .quick{padding:6px 7px 7px;gap:4px}
+ .resultRow .quick a,.resultRow .quick button{font-size:12px;padding:6px 7px;flex:1 1 auto}
+}
+@media(max-width:360px){
+ .resultRow .quick a,.resultRow .quick button{flex:1 1 44%}
+}
