@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://olians.github.io/lagoa-santa/sitemap.xml

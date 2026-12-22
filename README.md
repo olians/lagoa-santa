@@ -1,1 +1,15 @@
-# lagoa-santa
+# Lagoa Santa 360
+
+Guia independente de comércio, serviços e turismo de Lagoa Santa, MG.
+
+A edição web da V3 reúne 1.925 cadastros da base de 21/12/2026. Confirme endereço, horário e disponibilidade com cada estabelecimento. O guia não exige conta e não usa analytics. As preferências ficam no navegador. A localização é opcional.
+
+## Como testar
+
+Execute `python -m http.server 8675` na raiz e abra http://localhost:8675/. A primeira visita precisa de conexão para instalar o cache. O mapa local funciona offline depois da instalação. Rotas e contatos externos podem exigir internet.
+
+## Publicação
+
+O site está preparado para GitHub Pages no caminho /lagoa-santa/ com a pasta raiz da branch main. O banco de manutenção e o material de revisão ficam separados deste repositório.
+
+Consulte [créditos e licenças](creditos.txt).
