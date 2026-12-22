@@ -5,6 +5,7 @@ async function readLocal(name) {
 }
 async function boot(){
  const [data,boundary]=await Promise.all([readLocal("empresas.min.json"),readLocal("limites_municipais.geojson")]);
+ data.splice(0,data.length,...data.filter(d=>!d.oculto));
  const vias=null,distritos=null,background=null;
  document.getElementById('boot').remove();
  const icoPaths = {
