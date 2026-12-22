@@ -22,12 +22,35 @@ self.addEventListener("install",event=>{
   const cache=await caches.open(shell);
   try{await Promise.all([...core].map(async([p,h])=>cache.put(url(p),await verifiedResponse(p,h))));}
   catch(e){await caches.delete(shell);throw e;}
-  // On updates let the current version continue until the user chooses to reload
-  // or all its clients close. First installation activates automatically.
+  // Legacy pages have no update UI. Migrate once, only after the new
+  // core has passed every integrity check. Later versions remain waiting.
+  const keys=await caches.keys();
+  if(keys.some(isLegacy))await self.skipWaiting();
+  // On regular updates the user chooses to reload or closes all clients.
  })());
 });
+function isLegacy(key){return key.startsWith(prefix)&&!key.startsWith(prefix+"core-")&&!key.startsWith(prefix+"extra-");}
 self.addEventListener("activate",event=>event.waitUntil((async()=>{
- for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==shell&&key!==optional)await caches.delete(key);
+ const old=(await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==shell&&k!==optional);
+ const candidates=old.filter(k=>!k.startsWith(prefix+"core-"));
+ const target=await caches.open(optional);
+ let hadLegacyMap=false;
+ for(const key of candidates){
+  const source=await caches.open(key);
+  if(isLegacy(key)&&await source.match(url("vias.geojson")))hadLegacyMap=true;
+  // Only copy still-published, byte-identical resources; never migrate the
+  // old data, HTML shell, or images no longer referenced by public records.
+  const paths=[...extra.keys()];
+  for(let i=0;i<paths.length;i+=12)await Promise.allSettled(paths.slice(i,i+12).map(async p=>{
+   if(await target.match(url(p)))return;
+   const hit=await source.match(url(p));if(!hit)return;
+   await target.put(url(p),await verifiedResponse(p,extra.get(p),hit));
+  }));
+ }
+ // Old offline maps need the newly extracted controller and CSS. Failure
+ // here never blocks the core; the map can be prepared again later.
+ if(hadLegacyMap)await Promise.allSettled(["mapa.js","mapa.css"].map(optionalResponse));
+ for(const key of old)await caches.delete(key);
  await self.clients.claim();
 })()));
 async function coreResponse(path){

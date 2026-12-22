@@ -7,9 +7,10 @@ function serve(root,disable=()=>false){
  const compressed=new Map();
  const server=http.createServer((req,res)=>{
   const u=new URL(req.url,"http://localhost"),name=decodeURIComponent(u.pathname.endsWith("/")?u.pathname+"index.html":u.pathname);
-  const f=path.resolve(root,"."+name);
+  const currentRoot=typeof root==="function"?root():root;
+  const f=path.resolve(currentRoot,"."+name);
   if(disable(name)){res.writeHead(503);return res.end("Temporary failure");}
-  if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.writeHead(404);return res.end();}
+  if(!f.startsWith(currentRoot+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.writeHead(404);return res.end();}
   const type=mime[path.extname(f)]||"application/octet-stream";
   res.setHeader("Content-Type",type);res.setHeader("Cache-Control","no-store");
   const canZip=/^(text\/|application\/(json|xml)|image\/svg)/.test(type)&&String(req.headers["accept-encoding"]).includes("gzip");
@@ -72,7 +73,28 @@ async function offline(browser){
   console.log("OFFLINE OK · núcleo com 11 recursos, sem pré-cache de capas; falha cartográfica isolada, retomada e busca/mapa sem rede.");
  }finally{await context.close();s.server.close();}
 }
+async function migrate(browser){
+ if(!baseline)return;
+ let activeRoot=baseline;
+ const s=await serve(()=>activeRoot);
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow",reducedMotion:"reduce"});
+ try{
+  const page=await context.newPage();await page.goto(s.url);await page.locator("body[data-screen=home]").waitFor();
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:90000});
+  const legacy=await page.evaluate(async()=>{const keys=await caches.keys();return keys.find(k=>k.includes("interface-20261222-v6"));});assert(legacy,"cache legado deve existir");
+  activeRoot=ROOT;
+  await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
+  await page.waitForFunction(async old=>{const keys=await caches.keys();return !keys.includes(old)&&keys.some(k=>k.includes("-core-"));},legacy,{timeout:90000});
+  await page.reload();await page.locator("#pwaOpen").waitFor();
+  const mapKept=await page.evaluate(async()=>{const k=(await caches.keys()).find(k=>k.includes("-extra-"));const c=await caches.open(k);return !!await c.match(new URL("vias.geojson",location.href))&&!!await c.match(new URL("mapa.js",location.href));});
+  assert(mapKept,"mapa legado compatível deve permanecer disponível");
+  await context.setOffline(true);await page.reload();await page.locator("#pwaOpen").waitFor();
+  await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");await page.locator("#list .item").first().waitFor();
+  await page.locator("#mapView").click();await page.locator("#map.leaflet-container .dot").first().waitFor();
+  console.log("MIGRATION OK · núcleo antigo removido, recursos compatíveis migrados, novo mapa e busca offline.");
+ }finally{await context.close();s.server.close();}
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:["--no-sandbox"]});
- try{if(baseline)await lab(browser,baseline,"before");await lab(browser,ROOT,"after");await offline(browser);}finally{await browser.close();}
+ try{if(baseline)await lab(browser,baseline,"before");await lab(browser,ROOT,"after");await offline(browser);await migrate(browser);}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
