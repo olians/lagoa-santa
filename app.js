@@ -5,6 +5,8 @@ async function readLocal(name) {
 }
 async function boot(){
  const [data,boundary]=await Promise.all([readLocal("empresas.min.json"),readLocal("limites_municipais.geojson")]);
+ const archived = new Map(data.filter(d=>d.oculto).map(d=>[d.id,d]));
+ const consolidated = data.filter(d=>d.mesclado_em).map(d=>[d.id,d.mesclado_em]);
  data.splice(0,data.length,...data.filter(d=>!d.oculto));
  const vias=null,distritos=null,background=null;
  document.getElementById('boot').remove();
@@ -123,7 +125,12 @@ const redirects = new Map(Object.entries({
   "T027": "9a104f4e-64cf-4673-ae83-8d1898fe9169",
   "d2cbcc35-f16d-4fed-bf48-1984ff28f65f": "eb44cae4-fd62-4096-90c8-e916bb6039ef"
 }));
-const currentId = id => redirects.get(id) || id;
+for(const [previous,current] of consolidated) redirects.set(previous,current);
+const currentId = id => {
+  const seen=new Set();
+  while(redirects.has(id) && !seen.has(id)){seen.add(id);id=redirects.get(id)}
+  return id;
+};
 let fav = new Set(storedList("fav").map(currentId).filter(id=>data.some(d=>d.id===id))),
   hist = storedList("hist").slice(0,6),
   only = false,
@@ -303,8 +310,15 @@ function resultRow(d) {
   const wa=/^\+55\d{10,11}$/.test(d.whatsapp)?'<a target="_blank" rel="noopener noreferrer" href="https://wa.me/'+d.whatsapp.slice(1)+'" aria-label="WhatsApp de '+esc(d.nome)+'">WhatsApp</a>':"";
   return '<div class="resultRow">'+item(d)+(phone||wa?'<div class="quick">'+phone+wa+'</div>':'')+'</div>';
 }
-const verifiedIds = new Set(data.filter(d => d.capa && safeUrl(d.instagram) &&
-  /^(www\.)?instagram\.com$/.test(new URL(d.instagram).hostname)).map(d => d.id));
+const verifiedIds = new Set(data.filter(d => {
+  if(!d.capa || !safeUrl(d.instagram))return false;
+  const u=new URL(d.instagram), m=u.pathname.match(/^\/([a-z0-9_.]+)\/?$/i);
+  return /^(www\.)?instagram\.com$/.test(u.hostname) && m && d.capa === "capas/"+m[1]+".svg";
+}).map(d => d.id));
+function reviewNote(d) {
+  const msg=d.revisar_funcionamento?"Funcionamento a confirmar":d.revisar_unidade?"Unidade ou endereço a confirmar":"";
+  return msg?'<small class="review-note">'+msg+'</small>':"";
+}
 function verifiedBadge(d) {
   if (!verifiedIds.has(d.id)) return "";
   const label = "Verificado no guia por ter foto e Instagram";
@@ -333,8 +347,8 @@ function item(d) {
     esc(d.subcategoria) +
     distance(d) +
     "</small><b>" +
-    esc(d.nome) + verifiedBadge(d) +
-    '</b><small class="address">' +
+    esc(d.nome) + verifiedBadge(d) + "</b>" + reviewNote(d) +
+    '<small class="address">' +
     (d.latitude ? icon("pin") : "") +
     esc(addr(d)) +
     "</small></span>" +
@@ -1019,6 +1033,7 @@ function search(reframe = true, preview=false) {
     .sort((a, b) =>
       (pos ? dist(a[0]) - dist(b[0]) : 0) ||
       Number(verifiedIds.has(b[0].id)) - Number(verifiedIds.has(a[0].id)) ||
+      Number(!!a[0].revisar_funcionamento) - Number(!!b[0].revisar_funcionamento) ||
       b[1] - a[1])
     .map((x) => x[0]);
   $("mapnote").hidden = true;
@@ -1316,7 +1331,7 @@ function card(d) {
       esc(d.categoria) +
       "</small><h2>" +
       esc(d.nome) + verifiedBadge(d) +
-      "</h2>" + (verifiedIds.has(d.id) ? '<small class="verified-note">Verificado no guia · Foto e Instagram cadastrados</small>' : '') + "<p>" +
+      "</h2>" + reviewNote(d) + (verifiedIds.has(d.id) ? '<small class="verified-note">Verificado no guia · Foto e Instagram cadastrados</small>' : '') + "<p>" +
       esc(d.descricao) +
       "</p>" +
       esc(addr(d)) +
@@ -1654,6 +1669,10 @@ if ($("km").value) {
   $("acceptNear").onclick=()=>{$("box").close();$("km").value=radius;locate()};
 }
 if (initial) card(initial);
+else if(params.has("id") && archived.has(currentId(params.get("id")))){
+  const old=archived.get(currentId(params.get("id")));
+  show("<h2>"+esc(old.nome)+"</h2><p>Ficha temporariamente retirada da busca. Ainda estamos revisando a atividade e os dados do estabelecimento.</p><p>Pesquise outros negócios no guia ou envie uma correção.</p>");
+}
 for (let modal of [$("box"), $("filters")])
   modal.onclick = (e) => {
     if (e.target === modal) {

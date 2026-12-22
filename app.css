@@ -2064,3 +2064,6 @@ summary {
 .dark .item b svg.verified, .dark #detail h2 svg.verified {color:#247aec}
 #detail .verified-note {color:#0759b6;font-weight:700}
 .dark #detail .verified-note {color:#97caff}
+
+.item .review-note, #detail .review-note {display:block;color:#825100;font-weight:700;font-size:12px;margin:3px 0;line-height:1.35}
+.dark .item .review-note, .dark #detail .review-note {color:#ffd184}
