@@ -14,7 +14,7 @@ async function run(){
  const url="http://127.0.0.1:"+server.address().port;
  let browser;
  try {
-  browser=await chromium.launch({headless:true,args:["--no-sandbox"]});
+  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:["--no-sandbox"]});
   for(const [width,height] of [[320,700],[360,740],[390,844],[412,915],[768,1024],[1024,768],[1440,900],[390,420]]){
    const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"});
    const page=await context.newPage();const errors=[];
