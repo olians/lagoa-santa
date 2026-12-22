@@ -116,7 +116,14 @@ function safeUrl(raw) {
   if(typeof raw!=="string" || !/^https?:\/\//i.test(raw) || /[\s\\]/.test(raw))return "";
   try { const u=new URL(raw); return !u.username&&!u.password&&["http:","https:"].includes(u.protocol)?u.href:""; }catch{return ""}
 }
-let fav = new Set(storedList("fav").filter(id=>data.some(d=>d.id===id))),
+// Mantém favoritos e links de fichas consolidadas.
+const redirects = new Map(Object.entries({
+  "e7e77c5c-1366-4c77-9c60-9e197c3eafe3": "9a104f4e-64cf-4673-ae83-8d1898fe9169",
+  "T027": "9a104f4e-64cf-4673-ae83-8d1898fe9169",
+  "d2cbcc35-f16d-4fed-bf48-1984ff28f65f": "eb44cae4-fd62-4096-90c8-e916bb6039ef"
+}));
+const currentId = id => redirects.get(id) || id;
+let fav = new Set(storedList("fav").map(currentId).filter(id=>data.some(d=>d.id===id))),
   hist = storedList("hist").slice(0,6),
   only = false,
   pos = null,
@@ -295,6 +302,15 @@ function resultRow(d) {
   const wa=/^\+55\d{10,11}$/.test(d.whatsapp)?'<a target="_blank" rel="noopener noreferrer" href="https://wa.me/'+d.whatsapp.slice(1)+'" aria-label="WhatsApp de '+esc(d.nome)+'">WhatsApp</a>':"";
   return '<div class="resultRow">'+item(d)+(phone||wa?'<div class="quick">'+phone+wa+'</div>':'')+'</div>';
 }
+const verifiedIds = new Set(data.filter(d => d.capa && safeUrl(d.instagram) &&
+  /^(www\.)?instagram\.com$/.test(new URL(d.instagram).hostname)).map(d => d.id));
+function verifiedBadge(d) {
+  if (!verifiedIds.has(d.id)) return "";
+  const label = "Verificado no guia por ter foto e Instagram";
+  return ' <svg class="verified" viewBox="0 0 24 24" role="img" aria-label="'+label+'"><title>'+label+'</title>'+
+    '<path fill="currentColor" stroke="none" d="M12 0l3.1 2.1 3.7.1 1.2 3.6 3 2.2-1 4 1 4-3 2.2-1.2 3.6-3.7.1L12 24l-3.1-2.1-3.7-.1L4 18.2 1 16l1-4-1-4 3-2.2 1.2-3.6 3.7-.1Z"/>'+
+    '<path d="M6.8 12.3l3.4 3.4 7-7.4" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
 function capa(d) {
   return d.capa
     ? '<img class="capa" src="' + esc(d.capa) + '" alt="Foto de perfil de ' + esc(d.nome) + '" loading="lazy" onerror="this.remove()">'
@@ -316,7 +332,7 @@ function item(d) {
     esc(d.subcategoria) +
     distance(d) +
     "</small><b>" +
-    esc(d.nome) +
+    esc(d.nome) + verifiedBadge(d) +
     '</b><small class="address">' +
     (d.latitude ? icon("pin") : "") +
     esc(addr(d)) +
@@ -999,7 +1015,10 @@ function search(reframe = true, preview=false) {
     });
   if(preview)return scores.length;
   res = scores
-    .sort((a, b) => (pos ? dist(a[0]) - dist(b[0]) : 0) || b[1] - a[1])
+    .sort((a, b) =>
+      (pos ? dist(a[0]) - dist(b[0]) : 0) ||
+      Number(verifiedIds.has(b[0].id)) - Number(verifiedIds.has(a[0].id)) ||
+      b[1] - a[1])
     .map((x) => x[0]);
   $("mapnote").hidden = true;
   const mapped=res.some(d=>d.latitude);
@@ -1295,8 +1314,8 @@ function card(d) {
       "</i><small>" +
       esc(d.categoria) +
       "</small><h2>" +
-      esc(d.nome) +
-      "</h2><p>" +
+      esc(d.nome) + verifiedBadge(d) +
+      "</h2>" + (verifiedIds.has(d.id) ? '<small class="verified-note">Verificado no guia · Foto e Instagram cadastrados</small>' : '') + "<p>" +
       esc(d.descricao) +
       "</p>" +
       esc(addr(d)) +
@@ -1540,7 +1559,7 @@ $("info").onclick = () => {
       icon("plus") +
       ' Sugerir estabelecimento</button><button id="altTheme">Alternar tema claro e escuro</button><button id="clearHist">' +
       icon("time") +
-      " Apagar buscas recentes</button></div><h3>Como explorar</h3><p>Escolha uma categoria ou pesquise um produto, um serviço ou um bairro. Números sobre os ícones indicam locais próximos. Amplie para separá-los. Em Camadas, escolha entre o mapa local e o mapa online.</p><p>A busca por produto também sugere estabelecimentos relacionados. Consulte a empresa para confirmar estoque, horário e endereço. Horários têm cobertura limitada. Ligue antes de sair.</p><details><summary>Fontes e privacidade</summary><p>Guia independente de 21/12/2026. Overture Maps Foundation, Places, 16/12/2026. Dados complementares do Turismo municipal e de canais comerciais. Posições aproximadas, confrontadas com malha e CNEFE do IBGE. Não houve confirmação presencial. Bairros são referências aproximadas.</p><p>Camada cartográfica adaptada de OpenStreetMap via Overture (ODbL), IBGE 2022 e ESA WorldCover via Overture (CC BY 4.0). Leaflet BSD. Meta, Microsoft, Uberall, Foursquare e AllThePlaces. Veja créditos no projeto.</p><p>Buscas e favoritos ficam neste navegador quando permitido. A localização é opcional e fica em memória. Links externos e o mapa online acessam outros serviços.</p></details>",
+      " Apagar buscas recentes</button></div><h3>Selo azul do guia</h3><p>O selo indica que há foto e Instagram cadastrados. Não confirma a titularidade, o funcionamento ou a qualidade do serviço. As fichas com selo aparecem primeiro nas buscas. Com localização ativa, a distância tem prioridade.</p><h3>Como explorar</h3><p>Escolha uma categoria ou pesquise um produto, um serviço ou um bairro. Números sobre os ícones indicam locais próximos. Amplie para separá-los. Em Camadas, escolha entre o mapa local e o mapa online.</p><p>A busca por produto também sugere estabelecimentos relacionados. Consulte a empresa para confirmar estoque, horário e endereço. Horários têm cobertura limitada. Ligue antes de sair.</p><details><summary>Fontes e privacidade</summary><p>Guia independente de 21/12/2026. Overture Maps Foundation, Places, 16/12/2026. Dados complementares do Turismo municipal e de canais comerciais. Posições aproximadas, confrontadas com malha e CNEFE do IBGE. Não houve confirmação presencial. Bairros são referências aproximadas.</p><p>Camada cartográfica adaptada de OpenStreetMap via Overture (ODbL), IBGE 2022 e ESA WorldCover via Overture (CC BY 4.0). Leaflet BSD. Meta, Microsoft, Uberall, Foursquare e AllThePlaces. Veja créditos no projeto.</p><p>Buscas e favoritos ficam neste navegador quando permitido. A localização é opcional e fica em memória. Links externos e o mapa online acessam outros serviços.</p></details>",
   );
   $("altTheme").onclick = () => $("theme").click();
   $("numbers").onclick = () => $("stats").click();
@@ -1624,7 +1643,7 @@ for (let k of ["q", ...fields, "km"])
     if (checks.includes(k)) $(k).checked = true;
     else $(k).value = params.get(k);
   }
-const initial = data.find((d) => d.id === params.get("id"));
+const initial = data.find((d) => d.id === currentId(params.get("id")));
 showAll = params.has("todos");
 if (initial) $("q").value = initial.nome;
 search();

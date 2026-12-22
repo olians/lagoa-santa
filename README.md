@@ -2,7 +2,7 @@
 
 Guia independente de comércio, serviços e turismo de Lagoa Santa, MG.
 
-A edição web da V3 reúne 1.925 cadastros da base de 21/12/2026. Confirme endereço, horário e disponibilidade com cada estabelecimento. O guia não exige conta e não usa analytics. As preferências ficam no navegador. A localização é opcional.
+A edição web da V3 reúne 1.922 fichas consolidadas a partir de 1.925 registros da base de 21/12/2026. Confirme endereço, horário e disponibilidade com cada estabelecimento. O guia não exige conta e não usa analytics. As preferências ficam no navegador. A localização é opcional.
 
 ## Como testar
 
@@ -13,3 +13,5 @@ Execute `python -m http.server 8675` na raiz e abra http://localhost:8675/. A pr
 O site está preparado para GitHub Pages no caminho /lagoa-santa/ com a pasta raiz da branch main. O banco de manutenção e o material de revisão ficam separados deste repositório.
 
 Consulte [créditos e licenças](creditos.txt).
+
+O selo azul identifica fichas com foto e Instagram cadastrados. É um critério do guia e não representa autenticação pela plataforma ou confirmação do responsável. A distância tem prioridade na busca por proximidade.

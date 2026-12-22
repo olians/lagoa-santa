@@ -2053,3 +2053,14 @@ summary {
   #controls{bottom:20px;display:flex}
   #mapnote{display:none}
 }
+
+.item b svg.verified, #detail h2 svg.verified {
+  display:inline-block;
+  width:1.08em;
+  height:1.08em;
+  vertical-align:-.16em;
+  color:#0967d7;
+}
+.dark .item b svg.verified, .dark #detail h2 svg.verified {color:#247aec}
+#detail .verified-note {color:#0759b6;font-weight:700}
+.dark #detail .verified-note {color:#97caff}
