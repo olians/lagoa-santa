@@ -118,7 +118,7 @@
   }
   function hoursAt(d,now){
     if(!confirmed(d,"horario_semana",now))return null;
-    try{return Q.habitualAt(d,now,{feriado:false})}catch{return null}
+    try{return Q.habitualAt(d,now,{feriado:Q.holidayOnDate(now)})}catch{return null}
   }
   function status(d,flag,now){
     if(flag==="hours24")return is24(d,now);

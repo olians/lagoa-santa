@@ -9,6 +9,10 @@ const shell=prefix+"core-"+release.version,optional=prefix+"extra-"+release.vers
 const url=p=>new URL(p,self.registration.scope).href;
 const core=new Map(Object.entries(release.core)),extra=new Map(Object.entries(release.extra));
 const absolute=new URL(self.registration.scope);
+let legacyUpdateSource=null;
+const openCache=async key=>{try{return await caches.open(key);}catch{return null;}};
+const matchCache=async(cache,key)=>{try{return await cache?.match(key);}catch{return undefined;}};
+const saveCache=async(cache,key,response)=>{try{if(!cache)return false;await cache.put(key,response);return true;}catch{return false;}};
 async function verifiedResponse(path,expected,response){
  const r=response||await fetch(url(path),{cache:"reload",credentials:"same-origin"});
  if(!r.ok||r.type==="opaque")throw new Error("Unavailable: "+path);
@@ -23,8 +27,13 @@ async function verifiedResponse(path,expected,response){
 self.addEventListener("install",event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(shell);
-  try{await Promise.all([...core].map(async([p,h])=>cache.put(url(p),await verifiedResponse(p,h))));}
-  catch(e){await caches.delete(shell);throw e;}
+  // Settle all writes before removal; a late successful request must not
+  // repopulate a failed installation's cache.
+  const writes=await Promise.allSettled([...core].map(async([p,h])=>cache.put(url(p),await verifiedResponse(p,h))));
+  if(writes.some(x=>x.status==="rejected")){
+   await caches.delete(shell);
+   throw new Error("Núcleo incompleto; instalação anterior preservada");
+  }
   // Legacy pages have no update UI. Migrate once, only after the new
   // core has passed every integrity check. Later versions remain waiting.
   const keys=await caches.keys();
@@ -38,18 +47,19 @@ function isCore(key){return key.startsWith(prefix+"core-")||key.startsWith(oldPr
 self.addEventListener("activate",event=>event.waitUntil((async()=>{
  const old=(await caches.keys()).filter(k=>managed(k)&&k!==shell&&k!==optional);
  const candidates=old.filter(k=>!isCore(k));
- const target=await caches.open(optional);
+ const target=await openCache(optional);
  let hadLegacyMap=false;
  for(const key of candidates){
-  const source=await caches.open(key);
-  if(isLegacy(key)&&await source.match(url("vias.geojson")))hadLegacyMap=true;
+  const source=await openCache(key);
+  if(!source||!target)continue;
+  if(isLegacy(key)&&await matchCache(source,url("vias.geojson")))hadLegacyMap=true;
   // Only copy still-published, byte-identical resources; never migrate the
   // old data, HTML shell, or images no longer referenced by public records.
   const paths=[...extra.keys()];
   for(let i=0;i<paths.length;i+=12)await Promise.allSettled(paths.slice(i,i+12).map(async p=>{
-   if(await target.match(url(p)))return;
-   const hit=await source.match(url(p));if(!hit)return;
-   await target.put(url(p),await verifiedResponse(p,extra.get(p),hit));
+   if(await matchCache(target,url(p)))return;
+   const hit=await matchCache(source,url(p));if(!hit)return;
+   await saveCache(target,url(p),await verifiedResponse(p,extra.get(p),hit));
   }));
  }
  // Old offline maps need the newly extracted controller and CSS. Failure
@@ -57,16 +67,29 @@ self.addEventListener("activate",event=>event.waitUntil((async()=>{
  if(hadLegacyMap)await Promise.allSettled(["mapa.js","mapa.css"].map(optionalResponse));
  for(const key of old)await caches.delete(key);
  await self.clients.claim();
+ // Original monolithic builds have no update UI; prior v2 reloads only the
+ // requesting tab. Refresh affected guide tabs, never legal/request forms.
+ // Do not await navigations while the new worker is still activating.
+ if(legacyUpdateSource||old.some(isLegacy)){
+  for(const client of await self.clients.matchAll({type:"window"})){
+   const u=new URL(client.url);
+   if(client.id!==legacyUpdateSource&&u.origin===absolute.origin&&[absolute.pathname,absolute.pathname+"index.html"].includes(u.pathname))
+    client.navigate(client.url).catch(()=>{});
+  }
+ }
+
 })()));
 async function coreResponse(path){
- const cache=await caches.open(shell),hit=await cache.match(url(path));if(hit)return hit;
- const r=await verifiedResponse(path,core.get(path));await cache.put(url(path),r.clone());return r;
+ const cache=await openCache(shell),hit=await matchCache(cache,url(path));if(hit)return hit;
+ const r=await verifiedResponse(path,core.get(path));await saveCache(cache,url(path),r.clone());return r;
 }
 const downloading=new Map();
 async function optionalResponse(path){
- const cache=await caches.open(optional),hit=await cache.match(url(path));if(hit)return hit;
+ const cache=await openCache(optional),hit=await matchCache(cache,url(path));if(hit)return hit;
  if(downloading.has(path))return (await downloading.get(path)).clone();
- const task=(async()=>{const r=await verifiedResponse(path,extra.get(path));await cache.put(url(path),r.clone());return r;})();
+ // Quota exhaustion must not block a valid online response. Explicit
+ // preparation checks the write separately and reports partial completion.
+ const task=(async()=>{const r=await verifiedResponse(path,extra.get(path));await saveCache(cache,url(path),r.clone());return r;})();
  downloading.set(path,task);
  try{return (await task).clone();}finally{downloading.delete(path);}
 }
@@ -75,15 +98,15 @@ async function navigation(req,path){
  // Never fall back to an old listing on a live 404. Static pages are not
  // eagerly cached; a visited current-release page can be used offline.
  if(extra.has(path)){
-  const cache=await caches.open(optional);
+  const cache=await openCache(optional);
   try{
    const r=await fetch(req,{cache:"no-cache"});
-   if(!r.ok){await cache.delete(url(path));return r;}
+   if(!r.ok){try{await cache?.delete(url(path));}catch{}return r;}
    // Cache only the known release bytes; an older worker can still serve
    // the fresh online page without keeping it under the old version.
-   try{await cache.put(url(path),await verifiedResponse(path,extra.get(path),r.clone()));}catch{}
+   try{await saveCache(cache,url(path),await verifiedResponse(path,extra.get(path),r.clone()));}catch{}
    return r;
-  }catch{return (await cache.match(url(path)))||coreResponse("offline.html");}
+  }catch{return (await matchCache(cache,url(path)))||coreResponse("offline.html");}
  }
  try{return await fetch(req);}
  catch{return coreResponse("offline.html");}
@@ -102,20 +125,31 @@ self.addEventListener("fetch",event=>{
 async function prepare(mode,port){
  const mapPaths=release.map,paths=mode==="all"?[...mapPaths,...release.images,...release.offlineSupport]:mapPaths;
  let done=0,failed=0;
- const cache=await caches.open(optional);
+ const cache=await openCache(optional);
  const total=paths.length;
  const report=()=>port.postMessage({type:"PROGRESS",done,total,failed});
  report();
  // Bounded batches, resumable cache and independent failures.
  for(let i=0;i<total;i+=4){await Promise.all(paths.slice(i,i+4).map(async path=>{
-  try{if(!await cache.match(url(path)))await optionalResponse(path);}
-  catch{failed++;}finally{done++;}
+  try{
+   if(!await matchCache(cache,url(path)))await optionalResponse(path);
+   if(!await matchCache(cache,url(path)))failed++;
+  }catch{failed++;}finally{done++;}
  }));report();}
  port.postMessage({type:"DONE",done,total,failed});
 }
 self.addEventListener("message",event=>{
- if(event.data?.type==="SKIP_WAITING"){self.skipWaiting();return;}
- if(event.data?.type==="PREPARE"&&event.ports[0]){
-  event.waitUntil(prepare(event.data.mode==="all"?"all":"map",event.ports[0]).catch(()=>event.ports[0].postMessage({type:"ERROR"})));
+ // Only messages from a controlled page of this project (other projects
+ // may share the github.io origin). Navigation URLs and cache keys are fixed.
+ const source=event.source;
+ if(!source?.url||!source.id)return;
+ const from=new URL(source.url);
+ if(from.origin!==absolute.origin||!from.pathname.startsWith(absolute.pathname))return;
+ if(event.data?.type==="SKIP_WAITING"){
+  if(event.data.protocol!==2)legacyUpdateSource=source.id;
+  event.waitUntil(self.skipWaiting());return;
+ }
+ if(event.data?.type==="PREPARE"&&event.ports[0]&&["map","all"].includes(event.data.mode)){
+  event.waitUntil(prepare(event.data.mode,event.ports[0]).catch(()=>event.ports[0].postMessage({type:"ERROR"})));
  }
 });

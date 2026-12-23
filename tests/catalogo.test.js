@@ -34,3 +34,20 @@ test('Catalog retains consolidated ID and minimized hidden fields',()=>{
   assert.deepEqual(Object.keys(old).sort(),['id','mesclado_em','oculto']);
   assert.equal(records.find(x=>x.id===old.mesclado_em).nome,'Medika - Qualidade em Saúde');
 });
+test('Calendário local: feriados nacionais, estaduais, municipais e móveis',()=>{
+  const {holidayOnDate}=require('../catalogo');
+  const status=s=>holidayOnDate(new Date(s+'T15:00:00Z'));
+  for(const d of ['2026-01-01','2026-04-03','2026-04-21','2026-06-04','2026-08-15','2026-11-20','2026-12-08','2026-12-17','2026-12-25','2027-03-26','2027-05-27'])
+    assert.equal(status(d),true,d);
+  for(const d of ['2026-02-16','2026-02-17','2026-02-18','2026-12-24','2026-12-28','2026-12-31','2031-01-01'])assert.equal(status(d),null,d);
+  for(const d of ['2026-12-22','2026-12-19','2026-12-20','2026-07-16'])assert.equal(status(d),false,d);
+  assert.equal(holidayOnDate(new Date('2026-12-17T02:59:59Z')),false);
+  assert.equal(holidayOnDate(new Date('2026-12-17T03:00:00Z')),true);
+});
+test('Evidências vencidas, futuras ou datas inválidas não confirmam horários',()=>{
+ for(const consulted of ['2027-01-01','2026-02-30','',null]){
+  const d=structuredClone(entry);d.evidencias.horario_semana.consultado_em=consulted;
+  assert.equal(state(d,'horario_semana',date).estado,'pendente');
+  assert.equal(habitualAt(d,date,{feriado:false}),null);
+ }
+});

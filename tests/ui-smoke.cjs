@@ -19,6 +19,8 @@ async function run(){
    const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"});
    const page=await context.newPage();const errors=[],requests=[];page.on("request",r=>requests.push(new URL(r.url()).pathname));
    page.on("pageerror",err=>errors.push(err.stack||err.message));
+   await page.addInitScript(()=>{window.cspErrors=[];document.addEventListener("securitypolicyviolation",e=>window.cspErrors.push(e.violatedDirective));});
+   await context.route("**/tile.openstreetmap.org/**",route=>route.abort());
    await page.goto(url);await page.locator("body[data-screen=home]").waitFor();
    const visible=async s=>assert(await page.locator(s).isVisible(),s+" deve estar visível");
    const inside=async s=>{
@@ -54,6 +56,7 @@ async function run(){
    await page.keyboard.press("Escape");
    await page.locator("#theme").click();assert(await page.locator("body").evaluate(el=>el.classList.contains("dark")));
    assert.deepEqual(errors,[],"erros JavaScript");
+   assert.deepEqual(await page.evaluate(()=>window.cspErrors),[],"violações de CSP");
    console.log("OK "+width+"x"+height+" · navegação, busca, ficha, mapa, salvos, filtros, consentimento, tema e overflow");
    await context.close();
   }

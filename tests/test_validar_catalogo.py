@@ -13,6 +13,18 @@ class ValidatorTest(unittest.TestCase):
         self.assertTrue(self.run_audit([record,record]))
         self.assertTrue(self.run_audit([record,{'id':'old','oculto':True,'nome':'não publicar'}]))
         self.assertTrue(self.run_audit([record],[record,{'id':'old','oculto':True}]))
+    def test_opt_out_preserves_id_without_redirect(self):
+        tombstone={'id':'public','oculto':True}
+        self.assertFalse(self.run_audit([tombstone],[record]))
+        self.assertTrue(self.run_audit([dict(tombstone,nome='Não publicar')],[record]))
+        self.assertTrue(self.run_audit([], [record]))
+        self.assertTrue(self.run_audit([record],[tombstone]))
+    def test_removal_of_consolidated_target(self):
+        merged={'id':'old','oculto':True,'mesclado_em':'public'}
+        hidden={'id':'public','oculto':True}
+        self.assertTrue(self.run_audit([hidden,merged],[record,merged]))
+        self.assertFalse(self.run_audit([hidden,{'id':'old','oculto':True}],[record,merged]))
+        self.assertTrue(self.run_audit([record,merged],[record,{'id':'old','oculto':True}]))
     def test_cycle_and_dead_target(self):
         self.assertTrue(self.run_audit([record,{'id':'old','oculto':True,'mesclado_em':'old'}]))
         self.assertTrue(self.run_audit([record,{'id':'old','oculto':True,'mesclado_em':'nope'}]))
@@ -27,4 +39,7 @@ class ValidatorTest(unittest.TestCase):
         self.assertTrue(url_ok('https://example.org/a'))
         self.assertFalse(url_ok('javascript:alert(1)'))
         self.assertFalse(url_ok('https://user:pass@example.org/'))
+        self.assertFalse(url_ok('https://example.org:70000'))
+        self.assertFalse(url_ok('https://example.org/\x00'))
+        self.assertFalse(url_ok({'url':'https://example.org'}))
 if __name__=='__main__': unittest.main()

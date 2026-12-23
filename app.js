@@ -111,7 +111,10 @@ const redirects = new Map(Object.entries({
 for(const [previous,current] of consolidated) redirects.set(previous,current);
 const currentId = id => {
   const seen=new Set();
-  while(redirects.has(id) && !seen.has(id)){seen.add(id);id=redirects.get(id)}
+  while(redirects.has(id) && !seen.has(id)){
+    if(archived.has(id)&&!archived.get(id).mesclado_em)break;
+    seen.add(id);id=redirects.get(id);
+  }
   return id;
 };
 let fav = new Set(storedList("fav").map(currentId).filter(id=>data.some(d=>d.id===id))),
@@ -287,9 +290,11 @@ function digitalPresenceBadge(d) {
   if (!digitalPresenceIds.has(d.id)) return "";
   return ' <span class="digital-presence" title="Imagem e perfil de Instagram cadastrados, sem certificação">Perfil digital</span>';
 }
+// Capture image errors without inline scripts (compatible with CSP).
+document.addEventListener("error",e=>{if(e.target instanceof HTMLImageElement&&e.target.classList.contains("capa"))e.target.remove();},true);
 function capa(d) {
-  return d.capa
-    ? '<img class="capa" src="' + esc(d.capa) + '" alt="" loading="lazy" onerror="this.remove()">'
+  return typeof d.capa==="string" && /^capas\/[A-Za-z0-9_.-]+\.svg$/.test(d.capa)
+    ? '<img class="capa" src="' + esc(d.capa) + '" alt="" loading="lazy">'
     : "";
 }
 function item(d, meta=null) {
@@ -532,7 +537,7 @@ function search(reframe = true, preview=false) {
     const notes=[];
     if(output.relatedOnly)notes.push("Não encontramos o serviço solicitado. Veja referências relacionadas; não são prestadores confirmados.");
     else if(constrained&&alternatives)notes.push((output.exactCount?output.exactCount+" compatíveis com os critérios. ":"Nenhuma combinação integralmente confirmada. ")+alternatives+" alternativa"+(alternatives===1?"":"s")+" sinalizada"+(alternatives===1?"":"s")+".");
-    if(flags.has("open"))notes.push("Horários habituais, não abertura em tempo real. Feriados e exceções podem alterar o atendimento.");
+    if(flags.has("open"))notes.push("Horários habituais, não abertura em tempo real. Em feriados ou datas especiais sem confirmação, o atendimento fica a confirmar.");
     if(flags.has("hours24"))notes.push("24 horas se refere ao horário habitual documentado; confirme exceções com a empresa.");
     if(flags.has("family")&&!output.exactCount)notes.push("Estrutura infantil não verificada; consulte as opções de alimentação.");
     if(flags.has("delivery"))notes.push("Delivery documentado não garante estoque ou área de entrega.");

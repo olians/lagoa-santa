@@ -73,6 +73,32 @@ async function offline(browser){
   console.log("OFFLINE OK · núcleo com 11 recursos, sem pré-cache de capas; falha cartográfica isolada, retomada e busca/mapa sem rede.");
  }finally{await context.close();s.server.close();}
 }
+async function updateTabs(browser){
+ const os=require("node:os"),{execFileSync}=require("node:child_process");
+ const temp=fs.mkdtempSync(path.join(os.tmpdir(),"ls-update-"));let activeRoot=ROOT;
+ const s=await serve(()=>activeRoot);
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow",reducedMotion:"reduce"});
+ try{
+  fs.cpSync(ROOT,temp,{recursive:true,filter:p=>![".git","node_modules","__pycache__"].includes(path.basename(p))});
+  const index=path.join(temp,"index.html");fs.writeFileSync(index,fs.readFileSync(index,"utf8").replace("<html ","<html data-audit-release=\"new\" "));
+  execFileSync("python3",[path.join(temp,"scripts","gerar_publicacao.py")]);
+  const a=await context.newPage();await a.goto(s.url);await a.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:60000});
+  const b=await context.newPage();await b.goto(s.url);await b.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:60000});
+  const favorite=JSON.parse(fs.readFileSync(path.join(ROOT,"empresas.min.json"),"utf8")).find(d=>!d.oculto&&/central farma/i.test(d.nome||"")).id;
+  await a.evaluate(id=>localStorage.setItem("lsfav",JSON.stringify([id])),favorite);
+  activeRoot=temp;
+  await a.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
+  await a.locator("#pwaUpdate").waitFor({timeout:90000});
+  await a.locator("#pwaUpdate").click();
+  for(const page of [a,b]){
+   await page.locator("html[data-audit-release=new]").waitFor({timeout:90000});
+   await page.locator("body[data-screen=home]").waitFor({timeout:60000});
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("lsfav"))),[favorite]);
+  }
+  await context.setOffline(true);await b.reload();await b.locator("html[data-audit-release=new]").waitFor();
+  console.log("UPDATE TABS OK · duas abas atualizadas, favorito preservado, versão nova offline.");
+ }finally{await context.close();s.server.close();fs.rmSync(temp,{recursive:true,force:true});}
+}
 async function migrate(browser){
  if(!baseline)return;
  let activeRoot=baseline;
@@ -102,23 +128,9 @@ async function migrate(browser){
    return {keys,ok:!!hit&&((await hit.text()).includes('id="pwaOpen"')),entries:(await cache.keys()).length};
   });
   assert(cachedNew.ok,"núcleo migrado deve conter o HTML novo: "+JSON.stringify(cachedNew));
-  const reload=await page.reload({waitUntil:"load"});
-  const displayed=await page.locator("#pwaOpen").count();
-  const navigationInfo={url:reload?.url(),fromWorker:reload?.fromServiceWorker(),status:reload?.status(),newUi:displayed===1,htmlHasNewUi:(await reload?.text())?.includes('id="pwaOpen"'),body:(await page.locator("body").innerText()).slice(0,160)};
-  console.log("MIGRATION RELOAD "+JSON.stringify(navigationInfo));
-  if(!displayed){
-   // Opening the guide again must work, including a preexisting installation
-   // whose current document is still stale after claiming the new controller.
-   // A legacy tab may still be associated with the old navigation. Closing
-   // only that tab and reopening the guide must recover without clearing
-   // site data. The original context, cache and localStorage stay intact.
-   await page.close();page=await context.newPage();
-   const fresh=await page.goto(s.url,{waitUntil:"domcontentloaded",timeout:60000});
-   console.log("MIGRATION REOPEN "+JSON.stringify({url:fresh?.url(),fromWorker:fresh?.fromServiceWorker(),status:fresh?.status(),htmlHasNewUi:(await fresh?.text())?.includes('id="pwaOpen"')}));
-   await page.locator("body[data-screen=home]").waitFor({timeout:60000}).catch(async e=>{console.log("MIGRATION BODY "+(await page.locator("body").innerText()).slice(0,350));throw e;});
-  }
-  assert.equal(await page.locator("#pwaOpen").count(),1,"nova interface deve ser servida depois de abrir o guia novamente");
-  await page.locator("body[data-screen=home]").waitFor();
+  await page.locator("#pwaOpen").waitFor({timeout:90000});
+  await page.locator("body[data-screen=home]").waitFor({timeout:60000});
+  assert.equal(await page.locator("#pwaOpen").count(),1,"a aba antiga deve atualizar sem precisar ser fechada");
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("lsfav"))),[favorite],"favorito deve sobreviver à atualização");
   const mapKept=await page.evaluate(async()=>{const k=(await caches.keys()).find(k=>k.includes("-extra-"));const c=await caches.open(k);return !!await c.match(new URL("vias.geojson",location.href))&&!!await c.match(new URL("mapa.js",location.href));});
   assert(mapKept,"mapa legado compatível deve permanecer disponível");
@@ -131,5 +143,5 @@ async function migrate(browser){
 }
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:["--no-sandbox"]});
- try{if(baseline)await lab(browser,baseline,"before");await lab(browser,ROOT,"after");await offline(browser);await migrate(browser);}finally{await browser.close();}
+ try{if(baseline)await lab(browser,baseline,"before");await lab(browser,ROOT,"after");await offline(browser);await updateTabs(browser);await migrate(browser);}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

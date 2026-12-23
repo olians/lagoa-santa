@@ -39,7 +39,7 @@ L.control
   );
 const onlineLayer = L.tileLayer(
   "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  { maxZoom: 19 },
+  { maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin" },
 );
 const line = L.geoJSON(boundary, {
   style: { weight: 2, color: "#368c82", dashArray: "8 6", fill: false },
@@ -235,12 +235,14 @@ onlineLayer.on("tileerror", () => {
     !document.querySelector(".leaflet-tile-loaded")
   ) {
     showLayer(false);
+    if($("local"))$("local").checked=true;
+    loadBase();
     say("Mapa online indisponível. Voltamos ao mapa local.");
   }
 });
 $("layers").onclick = () => {
   show(
-    '<h2>Mapa</h2><label><input type="radio" name="base" id="local"> Mapa local · funciona sem internet</label><label><input type="radio" name="base" id="osm"> OpenStreetMap · requer internet</label><label><input type="checkbox" id="district"> Limites dos distritos</label><p>Os nomes de bairros são referências aproximadas. As linhas do IBGE representam faces de quadra de 2022.</p><button class="solid" id="town">Ver município inteiro</button>',
+    '<h2>Mapa</h2><label><input type="radio" name="base" id="local"> Mapa local · funciona sem internet</label><label><input type="radio" name="base" id="osm"> OpenStreetMap · requer internet e envia a área visualizada ao provedor</label><label><input type="checkbox" id="district"> Limites dos distritos</label><p>Os nomes de bairros são referências aproximadas. As linhas do IBGE representam faces de quadra de 2022.</p><button class="solid" id="town">Ver município inteiro</button>',
   );
   $("local").checked = map.hasLayer(ruas);
   $("osm").checked = !$("local").checked;

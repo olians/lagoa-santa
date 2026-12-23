@@ -18,8 +18,9 @@ function storedList(key) {
   return Array.isArray(val) ? val.filter(x=>typeof x==="string") : [];
 }
 function safeUrl(raw) {
-  if(typeof raw!=="string" || !/^https?:\/\//i.test(raw) || /[\s\\]/.test(raw))return "";
-  try { const u=new URL(raw); return !u.username&&!u.password&&["http:","https:"].includes(u.protocol)?u.href:""; }catch{return ""}
+  if(typeof raw!=="string" || !/^https?:\/\//i.test(raw) || /[\s\\\x00-\x1f\x7f]/.test(raw))return "";
+  try { const u=new URL(raw); return !u.username&&!u.password&&u.hostname&&["http:","https:"].includes(u.protocol)?u.href:""; }catch{return ""}
 }
-root.LagoaStorage={get,put,storedList,safeUrl};
+const api={get,put,storedList,safeUrl};
+if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.LagoaStorage=api;
 })(globalThis);
