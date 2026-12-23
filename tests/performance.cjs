@@ -82,16 +82,29 @@ async function migrate(browser){
   const page=await context.newPage();await page.goto(s.url);await page.locator("body[data-screen=home]").waitFor();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:90000});
   const legacy=await page.evaluate(async()=>{const keys=await caches.keys();return keys.find(k=>k.includes("interface-20261222-v6"));});assert(legacy,"cache legado deve existir");
+  // Store a real ID before updating, then wait for the new controller to
+  // claim the existing client, not merely for the old cache to disappear.
+  const favorite=JSON.parse(fs.readFileSync(path.join(ROOT,"empresas.min.json"),"utf8")).find(d=>!d.oculto&&/central farma/i.test(d.nome||"")).id;
+  await page.evaluate(id=>{localStorage.setItem("lsfav",JSON.stringify([id]));window.legacyController=navigator.serviceWorker.controller;},favorite);
   activeRoot=ROOT;
   await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
-  await page.waitForFunction(async old=>{const keys=await caches.keys();return !keys.includes(old)&&keys.some(k=>k.includes("-core-"));},legacy,{timeout:90000});
-  await page.reload();await page.locator("#pwaOpen").waitFor();
+  await page.waitForFunction(async old=>{
+   const keys=await caches.keys(),reg=await navigator.serviceWorker.getRegistration();
+   const controller=navigator.serviceWorker.controller;
+   return controller&&controller!==window.legacyController&&controller===reg.active&&controller.state==="activated"&&!keys.includes(old)&&keys.some(k=>k.includes("-core-"));
+  },legacy,{timeout:90000});
+  await page.reload({waitUntil:"load"});
+  const displayed=await page.locator("#pwaOpen").count();
+  assert.equal(displayed,1,"nova interface deve ser servida depois de o worker assumir: "+await page.title());
+  await page.locator("body[data-screen=home]").waitFor();
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("lsfav"))),[favorite],"favorito deve sobreviver à atualização");
   const mapKept=await page.evaluate(async()=>{const k=(await caches.keys()).find(k=>k.includes("-extra-"));const c=await caches.open(k);return !!await c.match(new URL("vias.geojson",location.href))&&!!await c.match(new URL("mapa.js",location.href));});
   assert(mapKept,"mapa legado compatível deve permanecer disponível");
-  await context.setOffline(true);await page.reload();await page.locator("#pwaOpen").waitFor();
+  await context.setOffline(true);await page.reload();await page.locator("body[data-screen=home]").waitFor();
+  assert.equal(await page.locator("#pwaOpen").count(),1);
   await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");await page.locator("#list .item").first().waitFor();
   await page.locator("#mapView").click();await page.locator("#map.leaflet-container .dot").first().waitFor();
-  console.log("MIGRATION OK · núcleo antigo removido, recursos compatíveis migrados, novo mapa e busca offline.");
+  console.log("MIGRATION OK · núcleo antigo removido, recursos compatíveis migrados, favorito preservado, novo mapa e busca offline.");
  }finally{await context.close();s.server.close();}
 }
 (async()=>{
