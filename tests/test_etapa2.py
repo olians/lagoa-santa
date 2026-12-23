@@ -32,7 +32,7 @@ class Stage2(unittest.TestCase):
         self.assertFalse(eligible(d,D+dt.timedelta(days=366)))
         self.assertNotIn('guia/locais/record.html',generate([d],D+dt.timedelta(days=366))[0])
     def test_aggregate_queue_no_hidden_or_contacts(self):
-        rows=json.loads((ROOT/'empresas.min.json').read_text())
+        rows=json.loads((ROOT/'empresas.min.json').read_text(encoding="utf-8"))
         report,queue=analyse(rows,D)
         self.assertEqual(report['registros'],len(rows))
         self.assertEqual(report['ocultos_minimizados'],sum(bool(x.get('oculto')) for x in rows))
@@ -43,7 +43,7 @@ class Stage2(unittest.TestCase):
         self.assertEqual(sum(report['campos']['telefone'].values()),report['publicos'])
     def test_validator_malformed_evidence(self):
         d={'id':'test','nome':'Teste','categoria':'Alimentação','subcategoria':'Restaurante','municipio':'Lagoa Santa','uf':'MG','precisao':'Sem localização confirmada','fontes':'https://example.org/'}
-        boundary=json.loads((ROOT/'limites_municipais.geojson').read_text())
+        boundary=json.loads((ROOT/'limites_municipais.geojson').read_text(encoding="utf-8"))
         for extra in [{'evidencias':{'telefone':[]}}, {'evidencias':{'telefone':{**E,'estado':[]}}},{'evidencias':{'telefone':E}},{'endereco':[]},{'delivery':'sim'}]:
             self.assertTrue(audit([{**d,**extra}],boundary,lambda _:True)[0],extra)
 if __name__=='__main__':unittest.main()

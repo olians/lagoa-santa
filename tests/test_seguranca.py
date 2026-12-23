@@ -11,6 +11,12 @@ class Security(unittest.TestCase):
     def test_reject_inline_script(self):
         self.assertIn("Script inline executável",html_errors("x.html","<script>alert(1)</script>"))
         self.assertIn("Manipulador inline",html_errors("x.html",'<img onerror="alert(1)">'))
+    def test_static_theme_local_path_only(self):
+        from gerar_publicacao import CSP_STATIC
+        base='<meta http-equiv="Content-Security-Policy" content="'+CSP_STATIC+'">'
+        self.assertEqual(html_errors("guia/bairros/centro.html",base+'<script defer src="../../storage.js"></script>'),[])
+        for src in ["https://example.org/storage.js","../../../storage.js","../../outro.js","//example.org/storage.js"]:
+            self.assertIn("Script externo ou caminho inválido",html_errors("guia/bairros/centro.html",base+'<script src="'+src+'"></script>'))
     def test_publish_only_runtime_files(self):
         with tempfile.TemporaryDirectory() as t:
             out=Path(t)/"site";prepare(ROOT,out)

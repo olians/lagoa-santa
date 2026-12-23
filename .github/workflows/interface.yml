@@ -1,7 +1,7 @@
 name: Interface responsiva
 on:
   push:
-    branches: [main]
+    branches: [main, feat/lago-1.0]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -30,3 +30,4 @@ jobs:
             npx playwright install chromium
           fi
       - run: node tests/ui-smoke.cjs
+      - run: npm run test:accessibility

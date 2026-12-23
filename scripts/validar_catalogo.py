@@ -9,7 +9,7 @@ BOOL_FIELDS = set('delivery domicilio presencial online espaco_infantil revisar_
 EVIDENCE_FIELDS = TEXT_FIELDS | BOOL_FIELDS | {'coordenadas','horario_semana'}
 PUBLIC_FIELDS = TEXT_FIELDS | BOOL_FIELDS | {'id','oculto','mesclado_em','latitude','longitude','evidencias','horario_semana','alertas_catalogo'}
 ID_PATTERN = re.compile(r'[A-Za-z0-9_-]+')
-CATEGORIES = json.loads((ROOT/'scripts/categorias.json').read_text())
+CATEGORIES = json.loads((ROOT/'scripts/categorias.json').read_text(encoding="utf-8"))
 def norm(s):
     return re.sub(r'[^a-z0-9]+',' ',''.join(c for c in unicodedata.normalize('NFKD',str(s or '').lower()) if not unicodedata.combining(c))).strip()
 def url_ok(s): return source_ok(s)
@@ -161,8 +161,8 @@ def main():
     parser.add_argument('--baseline',type=pathlib.Path)
     parser.add_argument('--json',action='store_true',help='Inclui IDs públicos para revisão manual.')
     args=parser.parse_args()
-    paths=set(json.loads(args.manifest.read_text())) if args.manifest else None
-    errors,warnings,counts=audit(json.loads(args.catalog.read_text()),json.loads((ROOT/'limites_municipais.geojson').read_text()),lambda p:p in paths if paths is not None else (ROOT/p).is_file(),json.loads(args.baseline.read_text()) if args.baseline else None)
+    paths=set(json.loads(args.manifest.read_text(encoding="utf-8"))) if args.manifest else None
+    errors,warnings,counts=audit(json.loads(args.catalog.read_text(encoding="utf-8")),json.loads((ROOT/'limites_municipais.geojson').read_text(encoding="utf-8")),lambda p:p in paths if paths is not None else (ROOT/p).is_file(),json.loads(args.baseline.read_text(encoding="utf-8")) if args.baseline else None)
     print(json.dumps({'erros':errors,'contagens':counts,'avisos':warnings if args.json else {k:len(v) for k,v in warnings.items()}},ensure_ascii=False,indent=2))
     return bool(errors)
 if __name__=='__main__': sys.exit(main())

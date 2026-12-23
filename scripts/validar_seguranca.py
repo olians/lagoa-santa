@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Static, privacy-preserving checks of the public HTML and image surface."""
 import re
+import posixpath
 import sys
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
@@ -24,8 +25,8 @@ def safe_cover(raw):
     return re.fullmatch(r"data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+",href) is not None
 
 class Page(HTMLParser):
-    def __init__(self):
-        super().__init__(); self.csp=[]; self.errors=[]; self.resources_seen=False
+    def __init__(self,path):
+        super().__init__(); self.path=path; self.csp=[]; self.errors=[]; self.resources_seen=False
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
         if tag=="meta" and a.get("http-equiv","").lower()=="content-security-policy":
@@ -35,19 +36,25 @@ class Page(HTMLParser):
         if any(k.lower().startswith("on") for k in a):self.errors.append("Manipulador inline")
         if tag in {"iframe","object","embed","base"}:self.errors.append("Elemento não autorizado")
         if tag=="script" and not a.get("src") and a.get("type")!="application/ld+json":self.errors.append("Script inline executável")
-        if tag=="script" and a.get("src") and not re.fullmatch(r"(?:\./)?[a-zA-Z0-9_.-]+\.js",a["src"]):self.errors.append("Script externo ou caminho inválido")
+        if tag=="script" and a.get("src"):
+            src=a["src"]
+            relative_theme=posixpath.relpath("storage.js",posixpath.dirname(self.path) or ".")
+            # Only the exact known local storage module may traverse upward
+            # from generated static pages. No arbitrary paths or protocols.
+            allowed_theme=src==relative_theme and self.path.startswith("guia/") or src=="/lagoa-santa/storage.js" and self.path in {"404.html","offline.html"}
+            if not re.fullmatch(r"(?:\./)?[a-zA-Z0-9_.-]+\.js",src) and not allowed_theme:self.errors.append("Script externo ou caminho inválido")
         if tag=="a" and a.get("target")=="_blank" and not {"noopener","noreferrer"}.issubset(a.get("rel","").split()):self.errors.append("Link externo sem isolamento")
         for k in ("src","href","action"):
             if re.match(r"\s*(?:javascript|vbscript):",a.get(k,""),re.I):self.errors.append("Protocolo executável")
 def html_errors(path,source):
-    page=Page();page.feed(source)
+    page=Page(path);page.feed(source)
     expected=CSP_STATIC.replace("img-src 'self' data:","img-src 'self' data: https://tile.openstreetmap.org") if path=="index.html" else CSP_STATIC
     if page.csp!=[expected]:page.errors.append("CSP ausente ou divergente")
     return page.errors
 def main():
     errors=[]; pages=[*ROOT.glob("*.html"),*(ROOT/"guia").rglob("*.html")]
     for f in pages:
-        errors.extend(f"{f.relative_to(ROOT)}: {e}" for e in html_errors(str(f.relative_to(ROOT)),f.read_text()))
+        errors.extend(f"{f.relative_to(ROOT)}: {e}" for e in html_errors(f.relative_to(ROOT).as_posix(),f.read_text(encoding="utf-8")))
     covers=list((ROOT/"capas").glob("*.svg"))
     for f in covers:
         if not safe_cover(f.read_bytes()):errors.append(f"{f.relative_to(ROOT)}: capa fora do formato seguro")

@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from gerar_publicacao import generate,eligible,blob,safe_url,ROOT
 class Publication(unittest.TestCase):
     def test_no_hidden_or_unconfirmed_individual_page(self):
-        records=json.loads((ROOT/"empresas.min.json").read_text())
+        records=json.loads((ROOT/"empresas.min.json").read_text(encoding="utf-8"))
         pages,counts,visible=generate(records)
         hidden={d["id"] for d in records if d.get("oculto")}
         self.assertEqual(counts["visiveis"],len(visible))

@@ -2,7 +2,7 @@
 const {chromium}=require("playwright");
 const http=require("node:http"),fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,"..");
-const mime={".js":"text/javascript",".css":"text/css",".html":"text/html",".json":"application/json",".geojson":"application/json",".svg":"image/svg+xml",".png":"image/png"};
+const mime={".js":"text/javascript",".css":"text/css",".html":"text/html",".json":"application/json",".geojson":"application/json",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",".woff2":"font/woff2",".woff":"font/woff"};
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,"http://localhost");
  const f=path.resolve(root,"."+decodeURIComponent(u.pathname==="/"?"/index.html":u.pathname));
@@ -15,7 +15,7 @@ async function run(){
  let browser;
  try {
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:["--no-sandbox"]});
-  for(const [width,height] of [[320,700],[360,740],[390,844],[412,915],[768,1024],[1024,768],[1440,900],[390,420]]){
+  for(const [width,height] of [[320,700],[360,740],[390,844],[412,915],[768,1024],[1024,768],[1366,768],[1440,900],[1920,1080],[390,420]]){
    const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"});
    const page=await context.newPage();const errors=[],requests=[];page.on("request",r=>requests.push(new URL(r.url()).pathname));
    page.on("pageerror",err=>errors.push(err.stack||err.message));
@@ -28,7 +28,7 @@ async function run(){
    };
    for(const s of ["#primaryNav","#home","#explore","#mapTab","#fav","#find","#filter","#theme"]){await visible(s);await inside(s);}
    assert.equal(await page.locator("body").getAttribute("data-surface"),width<=820?"list":"split");
-   if(width<=820)assert(!requests.some(u=>/leaflet\.js|mapa\.js|vias\.geojson/.test(u)),"mapa não deve carregar na lista inicial mobile");
+   assert(!requests.some(u=>/leaflet\.js|mapa\.js|vias\.geojson/.test(u)),"mapa não deve carregar na abertura inicial");
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"overflow horizontal");
    await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");
    const first=page.locator("#list .item").first();await first.waitFor();
@@ -39,7 +39,7 @@ async function run(){
    assert.equal(await page.locator("#q").inputValue(),"Central Farma");
    await page.waitForFunction(()=>document.activeElement===document.querySelector("#list .item"));
    await page.locator("#mapView").click();assert.equal(await page.locator("body").getAttribute("data-surface"),width<=820?"map":"split");
-   await visible("#map");await page.locator("#map.leaflet-container .dot").first().waitFor();await inside("#mapToolbar");
+   await visible("#map");if(width<=820&&height>=700){const b=await page.locator("#map").boundingBox();assert(b.height>=height*.55,"mapa deve ocupar a maior parte da tela mobile");}await page.locator("#map.leaflet-container .dot").first().waitFor();await inside("#mapToolbar");
    await page.locator(width<=820?"#mapToList":"#listView").click();await visible("#list .item");
    assert.equal(await page.locator("#q").inputValue(),"Central Farma");
    await page.locator("#list .quick-save").first().click();

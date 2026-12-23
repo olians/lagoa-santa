@@ -29,17 +29,17 @@ def resolve(path,v):
     return p
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--inventory",type=Path);args=parser.parse_args()
-    inventory={p:(h,n) for p,h,n in json.loads(args.inventory.read_text())} if args.inventory else {}
+    inventory={p:(h,n) for p,h,n in json.loads(args.inventory.read_text(encoding="utf-8"))} if args.inventory else {}
     def exists(p):return (ROOT/p).is_file() or p in inventory
     def sha(p):
         f=ROOT/p
         return blob(f.read_bytes()) if f.is_file() else inventory[p][0]
-    data=json.loads((ROOT/"empresas.min.json").read_text());pages,counts,_=generate(data)
+    data=json.loads((ROOT/"empresas.min.json").read_text(encoding="utf-8"));pages,counts,_=generate(data)
     errors=[];files=["index.html","404.html","offline.html","termos.html","privacidade.html","solicitacao.html",*pages]
     canon=set()
     for path in files:
         if not exists(path):errors.append("Página ausente "+path);continue
-        page=Page();page.feed((ROOT/path).read_text())
+        page=Page();page.feed((ROOT/path).read_text(encoding="utf-8"))
         for link in page.links:
             try:target=resolve(path,link)
             except ValueError:errors.append(f"{path}: URL inválida");continue
@@ -54,7 +54,7 @@ def main():
     if len(urls)!=len(set(urls)) or not canon.issubset(urls):errors.append("Sitemap incompleto ou duplicado")
     for u in urls:
         if not u.startswith(BASE) or not exists(resolve("index.html",u) or ""):errors.append("Sitemap inválido "+str(u))
-    rel=json.loads((ROOT/"release.js").read_text().split("self.LS_RELEASE=",1)[1].rstrip(";\n"))
+    rel=json.loads((ROOT/"release.js").read_text(encoding="utf-8").split("self.LS_RELEASE=",1)[1].rstrip(";\n"))
     for p,h in {**rel["core"],**rel["extra"]}.items():
         if not exists(p) or sha(p)!=h:errors.append("Recurso de release não encontrado ou alterado "+p)
     visible={d["id"] for d in data if not d.get("oculto")}
