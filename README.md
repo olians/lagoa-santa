@@ -1,6 +1,8 @@
-# Lagoa Santa 360
+# LAGO! — O portal da cidade
 
-Guia independente de comércio, serviços e turismo de Lagoa Santa, MG.
+Guia independente de comércio, serviços e turismo de Lagoa Santa, MG, anteriormente Lagoa Santa 360.
+
+**LAGO! 1.0** está em desenvolvimento na branch `feat/lago-1.0`. Consulte a [auditoria do kit e plano de transição](docs/lago-1.0.md). A versão pública permanece na main até aprovação.
 
 A edição web reúne 795 fichas visíveis da base original de 21/12/2026, com revisões posteriores. Confirme endereço, horário e disponibilidade com cada estabelecimento. O guia não exige conta e não usa analytics. As preferências ficam no navegador. A localização é opcional.
 

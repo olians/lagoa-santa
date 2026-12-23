@@ -2,7 +2,7 @@
 const {chromium}=require("playwright");
 const http=require("node:http"),fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,"..");
-const mime={".js":"text/javascript",".css":"text/css",".html":"text/html",".json":"application/json",".geojson":"application/json",".svg":"image/svg+xml",".png":"image/png"};
+const mime={".js":"text/javascript",".css":"text/css",".html":"text/html",".json":"application/json",".geojson":"application/json",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",".woff2":"font/woff2",".woff":"font/woff"};
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,"http://localhost");
  const f=path.resolve(root,"."+decodeURIComponent(u.pathname==="/"?"/index.html":u.pathname));

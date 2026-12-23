@@ -2,7 +2,7 @@
 const {chromium}=require("playwright");
 const http=require("node:http"),fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),zlib=require("node:zlib");
 const ROOT=path.resolve(__dirname,".."),baseline=process.env.BASELINE_DIR;
-const mime={".js":"text/javascript",".css":"text/css",".html":"text/html",".json":"application/json",".geojson":"application/json",".svg":"image/svg+xml",".png":"image/png",".woff":"font/woff",".xml":"application/xml"};
+const mime={".js":"text/javascript",".css":"text/css",".html":"text/html",".json":"application/json",".geojson":"application/json",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",".woff2":"font/woff2",".woff":"font/woff",".xml":"application/xml"};
 function serve(root,disable=()=>false){
  const compressed=new Map();
  const server=http.createServer((req,res)=>{
@@ -59,7 +59,7 @@ async function offline(browser){
   await page.goto(s.url);await page.locator("body[data-screen=home]").waitFor();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:60000});
   const core=await page.evaluate(async()=>{const keys=await caches.keys();const k=keys.find(k=>k.includes("-core-"));return (await (await caches.open(k)).keys()).length;});
-  assert.equal(core,11);assert.equal(optionalRequests,0,"instalação não deve baixar capas");
+  const release=JSON.parse(fs.readFileSync(path.join(ROOT,"release.js"),"utf8").split("self.LS_RELEASE=")[1].trim().replace(/;$/,""));assert.equal(core,Object.keys(release.core).length);assert.equal(optionalRequests,0,"instalação não deve baixar capas");
   await page.locator("#pwaOpen").click();await page.locator("#downloadMap").click();
   await page.waitForFunction(()=>document.querySelector("#pwaState")?.textContent.includes("Preparação parcial"),undefined,{timeout:60000});
   failMap=false;await page.locator("#downloadMap").click();

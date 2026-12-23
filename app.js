@@ -304,21 +304,13 @@ function item(d, meta=null) {
     '</span>'+icon("chevron")+'</button>';
 }
 
-const art = {
-  bread: `<g transform="rotate(-14 32 32)" stroke="#ab4b15" stroke-width="1.65" stroke-linejoin="round"><path fill="#e58628" d="M19 24Q0 30 7 50q1 4 5-1l12-10m21-15q19 6 12 26-1 4-5-1L40 39"/><path fill="#ffc050" d="M12 27q3-10 14-9l6 19-13 6q-6-6-7-16m40 0q-3-10-14-9l-6 19 13 6q6-6 7-16"/><path fill="#ff9e2d" d="M20 18q11-9 24 0l-5 21q-7 3-14 0Z"/><path d="M22 19q9-6 20 0l-2 5q-8-4-17 0Z" fill="#ffd47a" stroke="none"/><path fill="none" stroke="#fff0b9" stroke-width="3" stroke-linecap="round" d="m16 27 3-4m6-3 6-2m15 6 2 4"/><path d="m27 34 2 2m6-4 1-3" stroke-linecap="round"/></g>`,
-  pill: `<g transform="rotate(9 32 32)" stroke="#105c56" stroke-width="1.7"><rect x="12" y="15" width="33" height="41" rx="8" fill="#50c9a6"/><rect x="14" y="6" width="29" height="12" rx="3" fill="#18887c"/><path d="M20 9v6m5-6v6m6-6v6m6-6v6" stroke="#7fddbc"/><rect x="12" y="23" width="33" height="25" fill="#fffdf4"/><path fill="#05977d" stroke="none" d="M25 27h7v5h5v7h-5v5h-7v-5h-5v-7h5Z"/></g><g transform="rotate(38 48 45)" stroke="#963844" stroke-width="1.6"><rect x="41" y="31" width="14" height="29" rx="7" fill="#fff8eb"/><path d="M41 45v-7a7 7 0 0 1 14 0v7Z" fill="#fa6966"/><path d="M45 40v-3" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>`,
-  food: `<g stroke="#863c21" stroke-width="1.8"><rect x="7" y="37" width="50" height="18" rx="9" fill="#ffa744"/><rect x="5" y="33" width="54" height="13" rx="6" fill="#964423"/><path fill="#ffd13e" d="m9 34 41-3-8 14-12-7-16 1Z"/><rect x="7" y="27" width="50" height="9" rx="4" fill="#ff5c49"/><path fill="#80c959" stroke="#417b2f" d="M10 24q-9 4-4 9t11-1q6 7 13 0 8 6 14-1 9 8 14 1t-5-8Z"/><path d="M6 27C5 3 59 3 58 27Z" fill="#ffae47"/><path d="m19 19 2-2m7 5 2-2m3-6 3 1m6 6 1-2" stroke-width="3" stroke-linecap="round" stroke="#fff6c4"/></g>`,
-  market: `<g stroke="#34564b" stroke-width="1.6" stroke-linejoin="round"><path fill="#42b778" d="M22 38C5 24 4 11 11 14Q8 3 17 11q8-3 5 13Z"/><path fill="#ffb152" stroke="#a86129" d="M34 34 47 9q7-8 11 2L46 39Z"/><path d="m46 12 5 5m-8 2 5 5" stroke="#ba6519"/><circle fill="#fa6154" stroke="#963523" cx="30" cy="23" r="10"/><path d="M30 15Q29 5 40 6q-1 8-10 9Z" fill="#41995c"/><path d="M7 29h50l-5 22q-1 5-6 5H18q-5 0-6-5Z" fill="#53bdaf"/><rect x="5" y="27" width="54" height="7" rx="3" fill="#86dfca"/><path d="M20 40v9m8-9v9m8-9v9m8-9v9" stroke-width="3" stroke-linecap="round"/></g>`,
-  beauty: `<g stroke="#733651" stroke-width="1.7" stroke-linejoin="round"><rect x="9" y="34" width="19" height="22" rx="3" fill="#ec6998"/><path d="M12 34V18Q26 2 25 14v20" fill="#fd537a"/><path fill="#ffe09a" d="M10 26h17v11H10z"/><circle cx="43" cy="24" r="15" fill="#feb3c4"/><circle cx="43" cy="24" r="11" fill="#d9eff6"/><path d="m36 25 8-8m-3 13 8-8" stroke="#fff" stroke-width="3"/><path d="M40 39h6l2 14q-4 7-10 0Z" fill="#ed85aa"/></g>`,
-  pet: `<g transform="rotate(12 32 32)" stroke="#544085" stroke-width="1.7" fill="#9c7ce6"><ellipse cx="11" cy="28" rx="6" ry="8" transform="rotate(-21 11 28)"/><ellipse cx="24" cy="17" rx="6" ry="9"/><ellipse cx="41" cy="17" rx="6" ry="9"/><ellipse cx="54" cy="28" rx="6" ry="8" transform="rotate(21 54 28)"/><path d="M13 44C16 37 23 28 32 28S53 44 51 51C47 61 39 53 32 53S13 62 13 44Z"/><path d="M32 48 25 41C21 35 29 33 32 37 36 33 43 35 39 41Z" stroke="none" fill="#fff6ed"/></g>`,
-};
 const topics=[
  ["Farmácias","farmácia","pill","#dcf6ed"],["Mercados","mercado","market","#e4f4d9"],
  ["Restaurantes","restaurante","food","#ffe7dc"],["Padarias","padaria","bread","#fff2d9"],
  ["Postos","posto de combustível","car","#e5eef9"],["Serviços","serviços","store","#e9f2ee"],
  ["Pets","pet","pet","#ece6ff"],["Beleza","beleza","beauty","#fce3ed"]
 ];
-$("categories").innerHTML=topics.map(([n,q,k,c])=>'<button data-query="'+esc(q)+'" style="--tint:'+c+'">'+(art[k]?'<svg aria-hidden="true" viewBox="0 0 64 64">'+art[k]+'</svg>':icon(k))+'<span>'+n+'</span></button>').join("");
+$("categories").innerHTML=topics.map(([n,q,k])=>'<button data-query="'+esc(q)+'">'+icon(k)+'<span>'+n+'</span></button>').join("");
 const small=()=>matchMedia("(max-width:820px)").matches;
 
 let mapModule=null,mapPromise=null,idleMap=null,requestedView=null;
@@ -592,7 +584,7 @@ function list() {
     const suggested=searchEngine.suggest($("q").value,[],3);
     const fallback=suggested.length?suggested:["Farmácia","Restaurante","Mercado"];
     const hospital=!only&&currentSearch?.intent?.words.some(w=>w.key==="hospital");
-    html='<div class="empty">'+icon(only?"heart":"search")+'<h2>'+(only&&!fav.size?"Seus salvos aparecem aqui":"Não encontramos correspondências")+'</h2><p>'+
+    html='<div class="empty"><img class="empty-art" alt="" width="512" height="512" src="./marca/'+(only?"sem-salvos":"sem-resultados")+'.webp">'+'<h2>'+(only&&!fav.size?"Seus salvos aparecem aqui":"Não encontramos correspondências")+'</h2><p>'+
       (only&&!fav.size?"Toque em Salvar no cartão de um estabelecimento para encontrá-lo depois.":filtered?"Os filtros selecionados podem excluir opções úteis. Altere somente os filtros para manter a pesquisa.":"Verifique a escrita, tente um serviço mais geral ou escolha um bairro.")+'</p>'+
       (hospital?'<p>O catálogo não encontrou um hospital compatível. Clínicas e fornecedores não são hospitais. <a href="https://www.lagoasanta.mg.gov.br/contatos/149-hospital-dr-lindouro-avelar-santa-casa" target="_blank" rel="noopener noreferrer">Consultar referência oficial da Prefeitura</a>.</p>':"")+
       (filtered?'<button class="solid" id="relaxFilters">Remover filtros, manter busca</button>':"")+
@@ -1060,7 +1052,7 @@ $("theme").onclick = () => setTheme(!document.body.classList.contains("dark"));
 setTheme(get("dark") === 1);
 $("info").onclick = () => {
   show(
-    '<h2>Lagoa Santa 360</h2><p class="independent-note">Guia comercial independente, sem vínculo com a Prefeitura de Lagoa Santa, a PPP municipal homônima ou empresas cadastradas.</p><div class="groups"><button id="numbers">' +
+    '<h2>LAGO! — O portal da cidade</h2><p class="independent-note">Guia comercial independente, anteriormente Lagoa Santa 360. Sem vínculo com a Prefeitura, a PPP municipal Lagoa Santa 360 ou empresas cadastradas.</p><div class="groups"><button id="numbers">' +
       icon("chart") +
       ' Indicadores do guia</button><button id="insert">' +
       icon("plus") +

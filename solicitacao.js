@@ -41,8 +41,8 @@
       state.textContent="Preencha os campos obrigatórios sem usar apenas espaços.";return;
     }
     const details=[["Tipo",t[0]],["Estabelecimento",name.value.trim()],["ID da ficha",validId],["Link ou referência",ref.value.trim()],["Vínculo",$("vinculo").value],["Pedido",message.value.trim()]].filter(x=>x[1]);
-    prepared="Olá, equipe Lagoa Santa 360!\n\n"+details.map(x=>x[0]+": "+x[1]).join("\n")+"\n\nAguardo retorno pelo e-mail de envio.";
-    const subject="[Lagoa Santa 360] "+t[0];
+    prepared="Olá, equipe LAGO!!\n\n"+details.map(x=>x[0]+": "+x[1]).join("\n")+"\n\nAguardo retorno pelo e-mail de envio.";
+    const subject="[LAGO!] "+t[0];
     $("resumo").value=prepared;
     $("enviar").href="mailto:"+email+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(prepared);
     preview.hidden=false;state.textContent="Mensagem pronta para revisão. Nenhuma mensagem foi enviada.";

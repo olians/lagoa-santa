@@ -429,3 +429,5 @@ IBGE • Bairros 2022 | https://geoftp.ibge.gov.br/organizacao_do_territorio/mal
 
 Fotos de perfil de empresas
 As fotos de perfil exibidas em alguns cadastros são das respectivas empresas, obtidas de seus perfis públicos no Instagram e exibidas apenas para identificação no guia. A empresa que quiser a remoção da sua foto pode solicitar pelo canal de correção do site.
+
+Identidade LAGO! (kit visual autorizado pelo responsável do projeto). Fontes locais: Inter e Space Grotesk; licenças SIL OFL 1.1 em marca/Inter-OFL.txt e marca/SpaceGrotesk-OFL.txt. Os arquivos WOFF foram convertidos e subconfigurados para o conjunto latino; caracteres adicionais usam fallback do sistema.

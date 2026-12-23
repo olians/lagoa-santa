@@ -7,9 +7,9 @@ from qualidade import field_state, as_of_today, parse_date
 ROOT=Path(__file__).resolve().parents[1]
 BASE="https://olians.github.io/lagoa-santa/"
 CSP_STATIC="default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'self'"
-CORE=["index.html","app.css","app.js","busca.js","catalogo.js","interface.js","storage.js","pwa.js","empresas.min.json","offline.html","manifest.json"]
+CORE=["index.html","app.css","app.js","busca.js","catalogo.js","interface.js","storage.js","pwa.js","empresas.min.json","offline.html","manifest.json","marca/logo.webp","marca/inter-regular.woff","marca/inter-bold.woff","marca/space-bold.woff","marca/rota-clara.svg","marca/rota-escura.svg","marca/sem-resultados.webp","marca/sem-salvos.webp","marca/favicon.png","marca/apple-touch-icon.png"]
 MAP=["leaflet.js","mapa.js","mapa.css","limites_municipais.geojson","vias.geojson","paisagem.json","distritos.geojson"]
-ASSETS=["dm-regular.woff","dm-bold.woff","icone-192.png","icone-512.png","compartilhar.png","legal.css","guia.css","privacidade.html","termos.html","solicitacao.html","solicitacao.js","creditos.txt"]
+ASSETS=["dm-regular.woff","dm-bold.woff","icone-192.png","icone-512.png","compartilhar.png","legal.css","guia.css","privacidade.html","termos.html","solicitacao.html","solicitacao.js","creditos.txt","marca/icone-maskable.png","marca/Inter-OFL.txt","marca/SpaceGrotesk-OFL.txt"]
 def esc(x): return html.escape(str(x or ""),quote=True)
 def safe_url(v):
     if not isinstance(v,str) or re.search(r'[\s\\\x00-\x1f\x7f]',v):return ""
@@ -37,17 +37,17 @@ def deep(d):return "index.html#"+urlencode({"id":d["id"]})
 def jld(x):return json.dumps(x,ensure_ascii=False,separators=(",",":")).replace("<","\\u003c")
 def template(page,title,description,content,structured=None):
     canonical=BASE+page.replace("guia/index.html","guia/")
-    crumbs=[{"@type":"ListItem","position":1,"name":"Lagoa Santa 360","item":BASE}]
+    crumbs=[{"@type":"ListItem","position":1,"name":"LAGO!","item":BASE}]
     if page!="guia/index.html":crumbs.append({"@type":"ListItem","position":2,"name":"Catálogo","item":BASE+"guia/"})
     crumbs.append({"@type":"ListItem","position":len(crumbs)+1,"name":title,"item":canonical})
     graph=[{"@type":"WebPage","@id":canonical,"name":title,"description":description,"url":canonical,"inLanguage":"pt-BR"},{"@type":"BreadcrumbList","itemListElement":crumbs}]
     if structured:graph.append(structured)
     return f'''<!doctype html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="{esc(CSP_STATIC)}"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(title)} | Lagoa Santa 360</title><meta name="description" content="{esc(description)}"><link rel="canonical" href="{esc(canonical)}">
-<meta name="theme-color" content="#00756c"><meta name="referrer" content="no-referrer"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="{esc(title)} | Lagoa Santa 360"><meta property="og:description" content="{esc(description)}"><meta property="og:url" content="{esc(canonical)}"><meta property="og:image" content="{BASE}compartilhar.png"><meta name="twitter:card" content="summary_large_image">
+<title>{esc(title)} | LAGO!</title><meta name="description" content="{esc(description)}"><link rel="canonical" href="{esc(canonical)}">
+<meta name="theme-color" content="#0F172A"><meta name="referrer" content="no-referrer"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="{esc(title)} | LAGO!"><meta property="og:description" content="{esc(description)}"><meta property="og:url" content="{esc(canonical)}"><meta property="og:image" content="{BASE}compartilhar.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{esc(href(page,"icone-192.png"))}"><link rel="stylesheet" href="{esc(href(page,"guia.css"))}"><script type="application/ld+json">{jld({"@context":"https://schema.org","@graph":graph})}</script></head>
-<body><a class="skip" href="#conteudo">Ir para o conteúdo</a><header><nav aria-label="Navegação">{a(page,"index.html","Lagoa Santa 360")}{a(page,"guia/index.html","Catálogo")}</nav></header><main id="conteudo">{content}</main><footer><p>Guia independente, sem vínculo com a Prefeitura. Dados cadastrais podem mudar; confirme diretamente com o estabelecimento.</p><nav aria-label="Informações legais">{a(page,"termos.html","Termos")}{a(page,"privacidade.html","Privacidade")}{a(page,"solicitacao.html","Solicitar correção ou remoção")}</nav></footer></body></html>\n'''
+<body><a class="skip" href="#conteudo">Ir para o conteúdo</a><header><nav aria-label="Navegação"><a class="brand" href="{esc(href(page,"index.html"))}"><img src="{esc(href(page,"marca/logo.webp"))}" alt="LAGO! — O portal da cidade" width="600" height="156"></a>{a(page,"guia/index.html","Catálogo")}</nav></header><main id="conteudo">{content}</main><footer><p>Guia independente, sem vínculo com a Prefeitura. Dados cadastrais podem mudar; confirme diretamente com o estabelecimento.</p><nav aria-label="Informações legais">{a(page,"termos.html","Termos")}{a(page,"privacidade.html","Privacidade")}{a(page,"solicitacao.html","Solicitar correção ou remoção")}</nav></footer></body></html>\n'''
 def groups(records,key,min_count):
     g=collections.defaultdict(list)
     for d in records:
