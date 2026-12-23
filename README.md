@@ -2,19 +2,19 @@
 
 Guia independente de comércio, serviços e turismo de Lagoa Santa, MG, anteriormente Lagoa Santa 360.
 
-**LAGO! 1.0** está em desenvolvimento na branch `feat/lago-1.0`. Consulte a [auditoria do kit e plano de transição](docs/lago-1.0.md). A versão pública permanece na main até aprovação.
+**LAGO! 1.0** integra a versão publicada na main (PR #3). Consulte a [auditoria histórica do kit](docs/lago-1.0.md) e a [Etapa 3A — estabilidade e privacidade](docs/etapa-3a-estabilidade.md). Alterações posteriores são submetidas a PR e testes antes de publicação.
 
 A edição web reúne 795 fichas visíveis da base original de 21/12/2026, com revisões posteriores. Confirme endereço, horário e disponibilidade com cada estabelecimento. O guia não exige conta e não usa analytics. As preferências ficam no navegador. A localização é opcional.
 
 ## Como testar
 
-Execute `python -m http.server 8675` na raiz e abra http://localhost:8675/. A primeira visita precisa de conexão para preparar o núcleo offline. Em **Instalar ou preparar uso offline**, baixe o mapa e as imagens separadamente. O mapa também é armazenado conforme usado; recursos externos ainda precisam de conexão. Rotas e contatos externos podem exigir internet.
+Execute `python -m http.server 8675` na raiz e abra http://localhost:8675/. A primeira visita precisa de conexão para preparar o núcleo offline. Em **Instalar ou preparar uso offline**, baixe o mapa e as imagens separadamente. O mapa também é armazenado conforme usado; recursos externos ainda precisam de conexão. Ao abrir uma ficha com ponto cadastrado, o mapa focaliza sua localização, inclusive no celular. A precisão exibida depende da evidência do catálogo. Rotas e contatos externos podem exigir internet.
 
 ## Publicação
 
 O site está preparado para GitHub Pages no caminho /lagoa-santa/ com a pasta raiz da branch main. O banco de manutenção completo deve ser mantido em armazenamento privado, separado deste repositório público.
 
-Consulte [créditos e licenças](creditos.txt).
+Consulte [créditos e licenças](creditos.txt). Para atualizar o app instalado, aceite a nova versão ou adie pelo aviso; consulte a versão ativa no painel offline.
 
 O indicador **Perfil digital** informa apenas que imagem e Instagram foram cadastrados; não é certificação nem influencia a ordenação. A distância tem prioridade na busca por proximidade.
 
@@ -38,5 +38,7 @@ Validação: `python scripts/validar_catalogo.py` e `node --test tests/catalogo.
 ## Manutenção e publicação
 
 Antes de publicar uma alteração em dados, interface, imagens ou arquivos de cache, execute `python scripts/gerar_publicacao.py`. Isso sincroniza as páginas estáticas em `guia/`, o sitemap e o manifesto de integridade `release.js`. Remova páginas de fichas que deixaram de atender aos critérios executando o mesmo gerador. Confirme com `python scripts/gerar_publicacao.py --check`, `python scripts/validar_publicacao.py`, os testes de catálogo e a suíte de navegador. Não edite arquivos gerados à mão.
+
+[Runbook de atualização, rollback e revisão periódica](docs/etapa-3a-estabilidade.md).
 
 [Arquitetura, performance, SEO e PWA](docs/revisao-performance.md). A hospedagem continua no GitHub Pages, sem backend, rastreamento ou serviços pagos.

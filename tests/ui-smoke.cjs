@@ -34,10 +34,21 @@ async function run(){
    const first=page.locator("#list .item").first();await first.waitFor();
    assert.match(await first.innerText(),/Central Farma/i);
    assert(await page.locator("#list .quick a[href^='tel:']").first().isVisible());
+   const selectedId=await first.getAttribute("data-id");
    await first.click();await page.locator("#box[open]").waitFor();
+   assert.equal(await page.locator("body").getAttribute("data-surface"),width<=820?"map":"split");
+   // The selected point, not a nearby aggregate marker, must be at the
+   // actual map center. Leaflet's single-pin anchor is (22,45).
+   await page.waitForFunction(id=>{
+    const map=document.querySelector("#map"),pin=map.querySelector(".selected-pin[data-record-id='"+id+"']");
+    if(!pin)return false;
+    const m=map.getBoundingClientRect(),p=pin.getBoundingClientRect();
+    return Math.abs(p.left+22-(m.left+m.width/2))<=10&&Math.abs(p.top+45-(m.top+m.height/2))<=10;
+   },selectedId);
    await page.keyboard.press("Escape");await page.locator("#box[open]").waitFor({state:"hidden"});
    assert.equal(await page.locator("#q").inputValue(),"Central Farma");
-   await page.waitForFunction(()=>document.activeElement===document.querySelector("#list .item"));
+   await page.waitForFunction(mobile=>document.activeElement===document.querySelector(mobile?"#mapToList":"#list .item"),width<=820);
+   if(width<=820)await page.locator("#mapToList").click();
    await page.locator("#mapView").click();assert.equal(await page.locator("body").getAttribute("data-surface"),width<=820?"map":"split");
    await visible("#map");if(width<=820&&height>=700){const b=await page.locator("#map").boundingBox();assert(b.height>=height*.55,"mapa deve ocupar a maior parte da tela mobile");}await page.locator("#map.leaflet-container .dot").first().waitFor();await inside("#mapToolbar");
    await page.locator(width<=820?"#mapToList":"#listView").click();await visible("#list .item");
@@ -58,6 +69,14 @@ async function run(){
    assert.deepEqual(errors,[],"erros JavaScript");
    assert.deepEqual(await page.evaluate(()=>window.cspErrors),[],"violações de CSP");
    console.log("OK "+width+"x"+height+" · navegação, busca, ficha, mapa, salvos, filtros, consentimento, tema e overflow");
+   if(width===390&&height===844){
+    const unmapped=JSON.parse(fs.readFileSync(path.join(root,"empresas.min.json"),"utf8")).find(d=>!d.oculto&&!Number.isFinite(d.latitude));
+    await page.goto(url+"/index.html#id="+encodeURIComponent(unmapped.id));
+    await page.locator("#box[open]").waitFor();
+    assert.equal(await page.locator("body").getAttribute("data-surface"),"list");
+    assert.match(await page.locator("#detail").innerText(),/Sem ponto cadastrado para mostrar no mapa/);
+    assert.equal(await page.locator("#pinpoint").count(),0);
+   }
    await context.close();
   }
  } finally {if(browser)await browser.close();server.close();}

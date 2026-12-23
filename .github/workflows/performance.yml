@@ -4,6 +4,11 @@ on:
   push:
     branches: [main, feat/lago-1.0]
   workflow_dispatch:
+    inputs:
+      previous_sha:
+        description: Commit anterior publicado (SHA completo; opcional)
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
@@ -28,11 +33,20 @@ jobs:
           else
             npx playwright install chromium
           fi
-      - name: Preparar versão de referência imutável
+      - name: Preparar referência histórica e versão anterior
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          MANUAL_PREVIOUS: ${{ inputs.previous_sha }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/ls-baseline" 3bf6ed956e96657355d08165fd62c3cf6a6c96a5
           echo "BASELINE_DIR=$RUNNER_TEMP/ls-baseline" >> "$GITHUB_ENV"
-          git worktree add --detach "$RUNNER_TEMP/ls-published" 319e6d7b7374a52de330d73e24e66cf4f1e049e1
+          previous="${PR_BASE:-${PUSH_BEFORE:-${MANUAL_PREVIOUS:-b7f22280319ecaa1670452b202a9be95b73ec730}}}"
+          if ! [[ "$previous" =~ ^[a-f0-9]{40}$ ]] || ! git cat-file -e "$previous:release.js"; then
+            echo "Referência anterior sem manifesto verificável"; exit 1
+          fi
+          echo "Referência anterior: $previous"
+          git worktree add --detach "$RUNNER_TEMP/ls-published" "$previous"
           echo "PREVIOUS_DIR=$RUNNER_TEMP/ls-published" >> "$GITHUB_ENV"
       - name: Comparar laboratório móvel e testar uso offline
         run: |

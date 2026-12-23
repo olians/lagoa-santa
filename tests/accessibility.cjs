@@ -41,6 +41,7 @@ async function run(){
    await page.locator("#home").click();await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");await page.locator("#list .item").first().waitFor();
    await examine(page,"busca",width);
    await page.locator("#list .item").first().click();await page.locator("#box[open]").waitFor();await examine(page,"ficha",width);await page.keyboard.press("Escape");await page.locator("#box[open]").waitFor({state:"hidden"});
+   if(width<=820)await page.locator("#mapToList").click();
    await page.locator("#filter").click();await page.locator("#filters[open]").waitFor();await examine(page,"filtros",width);await page.keyboard.press("Escape");
    await page.locator("#mapView").click();await page.locator("#map.leaflet-container .dot").first().waitFor();if(width<=820){const map=await page.locator("#map").boundingBox();assert(map.height>=height*.55,"mapa mobile deve ocupar a maior parte da tela");}await page.waitForFunction(()=>!document.querySelector("#map").classList.contains("pending"));await examine(page,"mapa",width);
    await page.locator(width<=820?"#mapToList":"#listView").click();await page.locator("#list .quick-save").first().click();await page.locator("#fav").click();await page.locator("#list .item").first().waitFor();await examine(page,"favoritos",width);

@@ -88,18 +88,39 @@ async function updateTabs(browser){
   const b=await context.newPage();await b.goto(s.url);await b.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:60000});
   const favorite=JSON.parse(fs.readFileSync(path.join(ROOT,"empresas.min.json"),"utf8")).find(d=>!d.oculto&&/central farma/i.test(d.nome||"")).id;
   await a.evaluate(id=>localStorage.setItem("lsfav",JSON.stringify([id])),favorite);
+  await a.locator("#q").fill("Central Farma");await a.locator("#q").press("Enter");await a.locator("#list .item").first().waitFor();
+  await b.locator("#q").fill("mercado");await b.locator("#q").press("Enter");await b.locator("#list .item").first().waitFor();
+  const form=await context.newPage();await form.goto(s.url+"solicitacao.html");
+  await form.locator("#mensagem").fill("Rascunho local de teste");
   activeRoot=temp;
   await a.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
   await a.locator("#pwaUpdate").waitFor({timeout:90000});
-  await a.locator("#pwaUpdate").click();
-  for(const page of [a,b]){
+  await a.locator("#pwaLater").click();
+  await a.locator("#pwaUpdate").waitFor({state:"hidden"});
+  await a.locator("#info").click();await a.locator("#offlineMenu").click();await a.locator("#pwaResume").click();
+  for(const [page,query] of [[a,"Central Farma"],[b,"mercado"]]){
    await page.locator("html[data-audit-release=new]").waitFor({timeout:90000});
-   await page.locator("body[data-screen=home]").waitFor({timeout:60000});
+   await page.locator("body[data-screen=explore]").waitFor({timeout:60000});
+   assert.equal(await page.locator("#q").inputValue(),query);
+   assert.equal(await page.locator("#pwaUpdate").isVisible(),false);
+   assert.equal(await page.evaluate(()=>sessionStorage.getItem("ls:update-state")),null);
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("lsfav"))),[favorite]);
   }
+  assert.equal(await form.locator("#mensagem").inputValue(),"Rascunho local de teste");
   await context.setOffline(true);await b.reload();await b.locator("html[data-audit-release=new]").waitFor();
-  console.log("UPDATE TABS OK · duas abas atualizadas, favorito preservado, versão nova offline.");
+  console.log("UPDATE TABS OK · duas abas atualizadas após adiamento, pesquisas preservadas, favorito e formulário intactos, versão nova offline.");
  }finally{await context.close();s.server.close();fs.rmSync(temp,{recursive:true,force:true});}
+}
+// page.waitForFunction may resolve an async predicate's Promise before
+// its boolean value. Poll evaluated booleans explicitly across navigation.
+async function pollPage(page,predicate,arg,label,timeout=90000){
+ const deadline=Date.now()+timeout;
+ while(Date.now()<deadline){
+  try{if(await page.evaluate(predicate,arg)===true)return;}
+  catch(error){if(!/Execution context was destroyed|Cannot find context|Inspected target navigated/.test(error.message))throw error;}
+  await new Promise(resolve=>setTimeout(resolve,250));
+ }
+ throw new Error("Tempo excedido: "+label);
 }
 async function migrate(browser){
  if(!baseline)return;
@@ -108,7 +129,7 @@ async function migrate(browser){
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow",reducedMotion:"reduce"});
  try{
   let page=await context.newPage();await page.goto(s.url);await page.locator("body[data-screen=home]").waitFor();
-  await page.waitForFunction(async()=>{const reg=await navigator.serviceWorker.getRegistration();const c=navigator.serviceWorker.controller;return c&&c===reg?.active&&c.state==="activated";},undefined,{timeout:90000});
+  await pollPage(page,async()=>{const reg=await navigator.serviceWorker.getRegistration();const c=navigator.serviceWorker.controller;return !!c&&c===reg?.active&&c.state==="activated";},undefined,"controlador monolítico ativo");
   const legacy=await page.evaluate(async()=>{const keys=await caches.keys();return keys.find(k=>k.includes("interface-20261222-v6"));});assert(legacy,"cache legado deve existir");
   // Store a real ID before updating, then wait for the new controller to
   // claim the existing client, not merely for the old cache to disappear.
@@ -116,11 +137,15 @@ async function migrate(browser){
   await page.evaluate(id=>{localStorage.setItem("lsfav",JSON.stringify([id]));window.legacyController=navigator.serviceWorker.controller;},favorite);
   activeRoot=ROOT;
   await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
-  await page.waitForFunction(async old=>{
+  const release=JSON.parse(fs.readFileSync(path.join(ROOT,"release.js"),"utf8").split("self.LS_RELEASE=")[1].trim().replace(/;$/,""));
+  await pollPage(page,async ({old,version,coreCount})=>{
    const keys=await caches.keys(),reg=await navigator.serviceWorker.getRegistration();
    const controller=navigator.serviceWorker.controller;
-   return controller&&controller!==window.legacyController&&controller===reg.active&&controller.state==="activated"&&!keys.includes(old)&&keys.some(k=>k.startsWith("ls360-v2-")&&k.includes("-core-"));
-  },legacy,{timeout:90000});
+   const key=keys.find(k=>k.startsWith("ls360-v2-")&&k.endsWith("-core-"+version));
+   if(!controller||controller===window.legacyController||controller!==reg?.active||controller.state!=="activated"||keys.includes(old)||!key)return false;
+   const cache=await caches.open(key);
+   return (await cache.keys()).length===coreCount;
+  },{old:legacy,version:release.version,coreCount:Object.keys(release.core).length},"núcleo íntegro, cache legado retirado e controlador novo ativado");
   // Verify the exact new shell, then the real navigation response. The old
   // tab may still be displaying a legacy document while the controller changes.
   const cachedNew=await page.evaluate(async()=>{
@@ -145,6 +170,9 @@ async function migrate(browser){
 }
 async function versionedUpgrade(browser){
  const previous=process.env.PREVIOUS_DIR;if(!previous)return;
+ if(fs.readFileSync(path.join(previous,"release.js"),"utf8")===fs.readFileSync(path.join(ROOT,"release.js"),"utf8")){
+  console.log("VERSIONED UPGRADE N/A · manifesto idêntico à versão anterior; testes offline e updateTabs executam separadamente.");return;
+ }
  let activeRoot=previous;const s=await serve(()=>activeRoot);
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow",reducedMotion:"reduce"});
  try{
@@ -164,7 +192,13 @@ async function versionedUpgrade(browser){
   // Retry only if the original control is still visible and enabled; never bypass the UI.
   await page.waitForTimeout(1000);
   if(await update.isVisible()&&await update.isEnabled())await update.click();
+  await page.locator("#pwaVersion").waitFor({state:"attached",timeout:90000});
   await page.locator("#homeNeighborhoods button").first().waitFor({timeout:90000});
+  await page.locator("#pwaUpdate").waitFor({state:"hidden"});
+  await page.locator("#pwaOpen").click();
+  const expectedRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release.js"),"utf8").split("self.LS_RELEASE=")[1].trim().replace(/;$/,"")).version;
+  await page.waitForFunction(v=>document.querySelector("#pwaVersion").textContent==="Versão ativa: "+v,expectedRelease);
+  await page.keyboard.press("Escape");
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("lsfav"))),[favorite]);
   assert(await page.locator("body").evaluate(el=>el.classList.contains("dark")),"preferência de tema preservada");
   const release=JSON.parse(fs.readFileSync(path.join(ROOT,"release.js"),"utf8").split("self.LS_RELEASE=")[1].trim().replace(/;$/,""));

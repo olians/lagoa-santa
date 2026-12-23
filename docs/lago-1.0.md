@@ -1,5 +1,7 @@
 # LAGO! 1.0 — auditoria e primeira implementação
 
+> Documento histórico da implementação. A identidade LAGO! foi publicada posteriormente pela PR #3; as referências a branches e versão anterior descrevem o momento da execução.
+
 ## Direção aprovada
 LAGO! — O portal da cidade. Guia comercial independente de Lagoa Santa, MG.
 A identidade usa a palavra-marca aprovada com bússola no O, marinho #0F172A,

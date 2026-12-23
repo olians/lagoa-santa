@@ -187,7 +187,9 @@ $("box").addEventListener("close",()=>{
   const old=modalReturn;modalReturn=null;
   if(old&&old.view===document.body.dataset.screen&&old.query===$("q").value){
     $("list").scrollTop=old.scroll;
-    if(old.focus?.isConnected)old.focus.focus({preventScroll:true});
+    if(document.body.dataset.surface==="map"){
+      $("mapToList").focus({preventScroll:true});
+    }else if(old.focus?.isConnected&&old.focus.getClientRects().length)old.focus.focus({preventScroll:true});
     else $("list").querySelector(".item.selected")?.focus({preventScroll:true});
   }
 });
@@ -315,7 +317,7 @@ const topics=[
 $("categories").innerHTML=topics.map(([n,q,k])=>'<button data-query="'+esc(q)+'">'+icon(k)+'<span>'+n+'</span></button>').join("");
 const small=()=>matchMedia("(max-width:820px)").matches;
 
-let mapModule=null,mapPromise=null,requestedView=null;
+let mapModule=null,mapPromise=null,requestedRecord=null;
 const mapVisible=()=>document.body.dataset.surface!=="list";
 function script(src){return new Promise((resolve,reject)=>{const el=document.createElement("script");el.src="./"+src;el.async=true;el.onload=resolve;el.onerror=()=>{el.remove();reject(new Error(src));};document.head.append(el);});}
 function mapStyle(){if(document.getElementById("mapStyle"))return Promise.resolve();return new Promise((resolve,reject)=>{const el=document.createElement("link");el.id="mapStyle";el.rel="stylesheet";el.href="./mapa.css";el.onload=resolve;el.onerror=()=>{el.remove();reject(new Error("mapa.css"));};document.head.append(el);});}
@@ -330,7 +332,7 @@ function ensureMap(){
   mapModule=LagoaMapa.create({boundary,readLocal,$,esc,icon,symbol,show,say,selectRecord,item,isApprox,updatePeek,getState:()=>({res,pos,chosen,sel})});
   $("mapLoading").hidden=true;
   mapModule.invalidateSize({pan:false});mapModule.frame(true);mapModule.draw();mapNeedsFrame=false;
-  if(requestedView){mapModule.setView(...requestedView);requestedView=null;mapModule.draw();}
+  applyRecordFocus();
   return mapModule;
  }).catch(()=>{mapPromise=null;$("mapLoading").hidden=false;$("mapLoading").textContent="Mapa indisponível · tentar novamente";say("A lista continua disponível. Tente abrir o mapa novamente.");return null;});
  return mapPromise;
@@ -340,9 +342,19 @@ $("map").classList.add("pending");
 for(const id of ["extent","plus","minus","layers"]){$(id).onclick=()=>ensureMap().then(m=>{if(m)$(id).click();});}
 const map={
  invalidateSize:options=>mapModule?.invalidateSize(options),
- setView:(...args)=>{if(mapModule)mapModule.setView(...args);else{requestedView=args;ensureMap();}},
- panInside:(...args)=>mapModule?.panInside(...args)
 };
+function applyRecordFocus(){
+ if(!requestedRecord||!mapModule||!mapVisible())return;
+ const id=requestedRecord;requestedRecord=null;
+ const record=res.find(d=>d.id===id&&d.id===sel);
+ if(record&&LagoaInterface.validPoint(record))mapModule.focusRecord(record);
+}
+function focusRecordOnMap(d){
+ if(!LagoaInterface.validPoint(d))return;
+ requestedRecord=d.id;
+ if(!mapVisible())setSurface("map");
+ if(mapModule)applyRecordFocus();else ensureMap();
+}
 function draw(){
  if(!mapVisible())return;
  if(mapModule){mapModule.draw();return;}
@@ -367,6 +379,7 @@ function updatePeek(){
   $("dismissPeek").onclick=()=>{sel="";updateSelection();};
 }
 function updateSelection(){
+  if(requestedRecord!==sel)requestedRecord=null;
   document.querySelectorAll("#list .item").forEach(el=>{const on=el.dataset.id===sel;el.classList.toggle("selected",on);if(on)el.setAttribute("aria-current","true");else el.removeAttribute("aria-current");});
   mapModule?.updateSelection();
   updatePeek();
@@ -803,13 +816,13 @@ function fieldDetails(d) {
 }
 function card(d) {
   if(!d)return;
-  if (!res.some((o) => o.id === d.id) && !only) {
-    clearFields();
+  if (!res.some((o) => o.id === d.id)) {
+    clearFields();screen="explore";manualMode=null;
     $("q").value = d.nome;
     search(false);
   }
   selectRecord(d);
-  if(document.body.dataset.surface==="split"&&LagoaInterface.validPoint(d))map.panInside([d.latitude,d.longitude],{padding:[60,60],animate:false});
+  focusRecordOnMap(d);
   remember($("q").value);
 
   const route=routeFor(d),phone=LagoaBusca.phone(d),wa=LagoaBusca.whatsapp(d);
@@ -826,6 +839,7 @@ function card(d) {
       esc(d.nome) + digitalPresenceBadge(d) +
       "</h2>"+reviewNote(d)+'<div class="detail-essential"><p class="detail-address">'+locationSummary(d)+distance(d)+'</p>'+
       (d.endereco?'<small>'+esc(CatalogoQualidade.state(d,"endereco").label)+(route?.approx?" · Rota aproximada":"")+'</small>':"")+
+      (!LagoaInterface.validPoint(d)?'<small>Sem ponto cadastrado para mostrar no mapa.</small>':"")+
       hoursSummary(d)+(d.horario&&CatalogoQualidade.state(d,"horario_semana").estado==="confirmado"?'<small>Horário habitual; exceções e funcionamento atual não confirmados.</small>':"")+
       '<div class="row wrap essential-actions">'+
       action(phone&&"tel:"+phone,"Ligar")+
@@ -876,11 +890,8 @@ function card(d) {
         reset();
         ask(d.nome);
       }
-      selectRecord(d);setSurface("map");
-      map.setView([d.latitude, d.longitude], 18, { animate: false });
-      draw();
-      highlight(d.id, true);
-      $("map").focus({ preventScroll: true });
+      selectRecord(d);setSurface("map");focusRecordOnMap(d);
+      $("mapToList").focus({ preventScroll: true });
     };
   }
   if (seen.has(d.id))
@@ -1069,11 +1080,12 @@ $("info").onclick = () => {
       icon("chart") +
       ' Indicadores do guia</button><button id="insert">' +
       icon("plus") +
-      ' Sugerir estabelecimento</button><button id="manageRequest">Solicitar correção, remoção ou atendimento LGPD</button><button id="altTheme">Alternar tema claro e escuro</button><button id="clearHist">' +
+      ' Sugerir estabelecimento</button><button id="offlineMenu">Instalar e usar offline</button><button id="manageRequest">Solicitar correção, remoção ou atendimento LGPD</button><button id="altTheme">Alternar tema claro e escuro</button><button id="clearHist">' +
       icon("time") +
       ' Apagar buscas recentes</button></div><h3>Perfil digital</h3><p>Indica apenas imagem e Instagram cadastrados. Não é autenticação pelo Instagram, certificação de qualidade, aprovação da Prefeitura, confirmação de funcionamento ou vínculo com a empresa. A presença digital não interfere na relevância. Escolha ordenar por relevância, proximidade ou A–Z.</p><div class="legal-links"><a href="./termos.html">Termos de uso</a><a href="./privacidade.html">Política de privacidade</a><a href="./solicitacao.html#tipo=privacidade">Atendimento de privacidade</a><a href="mailto:lagoasanta360@gmail.com">lagoasanta360@gmail.com</a></div><h3>Como explorar</h3><p>Escolha uma categoria ou pesquise um produto, um serviço ou um bairro. Números sobre os ícones indicam locais próximos. Amplie para separá-los. Em Camadas, escolha entre o mapa local e o mapa online.</p><p>A busca por produto também sugere estabelecimentos relacionados. Consulte a empresa para confirmar estoque, horário e endereço. Horários têm cobertura limitada. Ligue antes de sair.</p><details><summary>Fontes e privacidade</summary><p>Guia independente. Seleção atualizada em 22/12/2026. A ausência de uma empresa no guia não indica encerramento. Overture Maps Foundation, Places, 16/12/2026. Dados complementares do Turismo municipal e de canais comerciais. Posições aproximadas, confrontadas com malha e CNEFE do IBGE. Não houve confirmação presencial. Bairros são referências aproximadas.</p><p>Camada cartográfica adaptada de OpenStreetMap via Overture (ODbL), IBGE 2022 e ESA WorldCover via Overture (CC BY 4.0). Leaflet BSD. Meta, Microsoft, Uberall, Foursquare e AllThePlaces. Veja créditos no projeto.</p><p>Buscas e favoritos ficam neste navegador quando permitido. A localização é opcional e fica em memória. Links externos e o mapa online acessam outros serviços.</p></details>',
   );
   $("altTheme").onclick = () => $("theme").click();
+  $("offlineMenu").onclick = () => {$("box").close();$("pwaOpen").click();};
   $("numbers").onclick = () => $("stats").click();
   $("insert").onclick = () => suggest();
   $("manageRequest").onclick = () => suggest(undefined,"correcao");
@@ -1149,6 +1161,37 @@ $("stats").onclick = () => {
       }),
   );
 };
+function restoreExplore(c){
+ if(!c||typeof c.q!=="string"||!Array.isArray(c.values)||!Array.isArray(c.checks))return false;
+ $("q").value=c.q.slice(0,256);
+ for(const pair of c.values){
+  if(!Array.isArray(pair)||pair.length!==2)continue;
+  const [key,value]=pair;
+  if(combo.includes(key)&&typeof value==="string"&&Array.from($(key).options).some(o=>o.value===value))$(key).value=value;
+ }
+ for(const key of checks)$(key).checked=c.checks.includes(key);
+ sortMode=["alpha","relevance"].includes(c.sortMode)?c.sortMode:"relevance";
+ sortTouched=!!c.sortTouched;showAll=!!c.showAll;
+ return true;
+}
+window.addEventListener("lagoa:before-update",()=>{
+ LagoaStorage.saveUpdateState(location.href,{...captureExplore(),screen,only,manualMode,exploreContext});
+});
+const restored=LagoaStorage.takeUpdateState(location.href);
+if(restoreExplore(restored)){
+ screen=["home","explore","saved","map"].includes(restored.screen)?restored.screen:"home";
+ only=!!restored.only;manualMode=restored.manualMode==="list"?"list":null;
+ exploreContext=restored.exploreContext&&typeof restored.exploreContext.q==="string"?restored.exploreContext:null;
+ search(false);
+ limit=Number.isFinite(restored.limit)?Math.max(32,Math.min(data.length,restored.limit)):32;
+ sel=res.some(d=>d.id===restored.sel)?restored.sel:"";
+ listPosition=Number.isFinite(restored.scroll)?Math.max(0,restored.scroll):0;
+ list();$("list").scrollTop=listPosition;updateSelection();
+ if(mapVisible()){
+  draw();const selected=res.find(d=>d.id===sel);
+  if(selected)focusRecordOnMap(selected);
+ }
+}else{
 const params = new URLSearchParams(location.hash.slice(1));
 if(!params.has("q")&&new URLSearchParams(location.search).has("q"))params.set("q",new URLSearchParams(location.search).get("q"));
 for (let k of ["q", ...fields, "km"])
@@ -1167,6 +1210,7 @@ else if(params.has("id") && archived.has(currentId(params.get("id")))){
   const old=archived.get(currentId(params.get("id")));
   show('<h2>Ficha indisponível</h2><p>Esta ficha não está publicada no catálogo atual. A retirada não indica que a empresa encerrou suas atividades.</p><button id="requestArchived" class="solid">Solicitar revisão ou remoção</button>');
   $("requestArchived").onclick=()=>suggest(old,"correcao");
+}
 }
 for (let modal of [$("box"), $("filters"),$("locationDialog")]) {
   // Native search inputs and browser CloseWatcher may consume Escape.

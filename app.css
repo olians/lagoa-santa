@@ -1869,3 +1869,6 @@ body.searching #resultsHeading{display:block}
 @media(max-width:820px){#categories{min-height:156px}.home-neighborhoods #homeNeighborhoods{min-height:160px}}
 
 .dark #map{background-color:#182235}.dark .leaflet-tile-pane,.dark .leaflet-overlay-pane{filter:brightness(.43) saturate(.85)}
+
+#pwaLater{min-height:44px;margin-bottom:8px;width:100%}
+#pwaUpdateStatus,#pwaVersion{font-size:.85rem;overflow-wrap:anywhere}
