@@ -13,8 +13,8 @@ let legacyUpdateSource=null;
 const openCache=async key=>{try{return await caches.open(key);}catch{return null;}};
 const matchCache=async(cache,key)=>{try{return await cache?.match(key);}catch{return undefined;}};
 const saveCache=async(cache,key,response)=>{try{if(!cache)return false;await cache.put(key,response);return true;}catch{return false;}};
-async function verifiedResponse(path,expected,response){
- const r=response||await fetch(url(path),{cache:"reload",credentials:"same-origin"});
+async function verifiedResponse(path,expected,response,signal){
+ const r=response||await fetch(url(path),{cache:"reload",credentials:"same-origin",signal});
  if(!r.ok||r.type==="opaque")throw new Error("Unavailable: "+path);
  const bytes=new Uint8Array(await r.clone().arrayBuffer());
  // Git blob SHA identifies the intended release even across a concurrent deploy.
@@ -29,7 +29,10 @@ self.addEventListener("install",event=>{
   const cache=await caches.open(shell);
   // Settle all writes before removal; a late successful request must not
   // repopulate a failed installation's cache.
-  const writes=await Promise.allSettled([...core].map(async([p,h])=>cache.put(url(p),await verifiedResponse(p,h))));
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),90000);
+  let writes;
+  try{writes=await Promise.allSettled([...core].map(async([p,h])=>cache.put(url(p),await verifiedResponse(p,h,undefined,abort.signal))));}
+  finally{clearTimeout(timer);}
   if(writes.some(x=>x.status==="rejected")){
    await caches.delete(shell);
    throw new Error("Núcleo incompleto; instalação anterior preservada");
@@ -67,9 +70,13 @@ self.addEventListener("activate",event=>event.waitUntil((async()=>{
  }
  // Old offline maps need the newly extracted controller and CSS. Failure
  // here never blocks the core; the map can be prepared again later.
- if(hadLegacyMap)await Promise.allSettled(["mapa.js","mapa.css"].map(optionalResponse));
- // Only fill missing current-release map resources for a complete prior map.
- if(hadPreparedMap)await Promise.allSettled(release.map.map(optionalResponse));
+ const migrationPaths=hadPreparedMap?release.map:hadLegacyMap?["mapa.js","mapa.css"]:[];
+ if(migrationPaths.length){
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
+  try{await Promise.allSettled(migrationPaths.map(p=>optionalResponse(p,abort.signal)));}
+  finally{clearTimeout(timer);}
+ }
+ // An incomplete optional map never prevents claiming an intact core.
  for(const key of old)await caches.delete(key);
  await self.clients.claim();
  // Original monolithic builds have no update UI; prior v2 reloads only the
@@ -89,12 +96,12 @@ async function coreResponse(path){
  const r=await verifiedResponse(path,core.get(path));await saveCache(cache,url(path),r.clone());return r;
 }
 const downloading=new Map();
-async function optionalResponse(path){
+async function optionalResponse(path,signal){
  const cache=await openCache(optional),hit=await matchCache(cache,url(path));if(hit)return hit;
  if(downloading.has(path))return (await downloading.get(path)).clone();
  // Quota exhaustion must not block a valid online response. Explicit
  // preparation checks the write separately and reports partial completion.
- const task=(async()=>{const r=await verifiedResponse(path,extra.get(path));await saveCache(cache,url(path),r.clone());return r;})();
+ const task=(async()=>{const r=await verifiedResponse(path,extra.get(path),undefined,signal);await saveCache(cache,url(path),r.clone());return r;})();
  downloading.set(path,task);
  try{return (await task).clone();}finally{downloading.delete(path);}
 }
@@ -150,6 +157,7 @@ self.addEventListener("message",event=>{
  if(!source?.url||!source.id)return;
  const from=new URL(source.url);
  if(from.origin!==absolute.origin||!from.pathname.startsWith(absolute.pathname))return;
+ if(event.data?.type==="GET_VERSION"&&event.ports[0]){event.ports[0].postMessage({type:"VERSION",version:release.version});return;}
  if(event.data?.type==="SKIP_WAITING"){
   if(event.data.protocol!==2)legacyUpdateSource=source.id;
   event.waitUntil(self.skipWaiting());return;

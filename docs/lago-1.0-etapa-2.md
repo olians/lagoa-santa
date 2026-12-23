@@ -1,5 +1,7 @@
 # LAGO! 1.0 — Etapa 2: refinamento e validação
 
+> Documento histórico da implementação. A identidade LAGO! foi publicada posteriormente pela PR #3; as referências a branches e versão anterior descrevem o momento da execução.
+
 Data da execução: 23/12/2026 (America/Sao_Paulo). Branch de desenvolvimento: `feat/lago-1.0`.
 Ponto de partida: `8a32ee9fd26e438806a12c8bc973578aacfb320f`.
 Versão pública de referência (main): `319e6d7b7374a52de330d73e24e66cf4f1e049e1`.

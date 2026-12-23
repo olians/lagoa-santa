@@ -29,7 +29,22 @@ function applyTheme(dark) {
   document.documentElement.dataset.theme=dark?"dark":"light";
   document.body?.classList.toggle("dark",dark);
 }
-const api={get,put,storedList,safeUrl,themePreference,applyTheme};
+// One-shot, same-tab handoff during a service worker update. Never keep
+// coordinates, a form draft, or send this state outside the browser.
+const updateKey="ls:update-state";
+function saveUpdateState(url,state){
+ try{sessionStorage.setItem(updateKey,JSON.stringify({url,at:Date.now(),state}));}catch{}
+}
+function takeUpdateState(url){
+ try{
+  const raw=sessionStorage.getItem(updateKey);
+  sessionStorage.removeItem(updateKey);
+  const saved=JSON.parse(raw);
+  if(saved?.url===url&&Number.isFinite(saved.at)&&Date.now()-saved.at>=0&&Date.now()-saved.at<120000&&saved.state&&typeof saved.state==="object")return saved.state;
+ }catch{}
+ return null;
+}
+const api={get,put,storedList,safeUrl,themePreference,applyTheme,saveUpdateState,takeUpdateState};
 if(typeof document!=="undefined"){
   const media=matchMedia("(prefers-color-scheme: dark)");
   applyTheme(themePreference()??media.matches);

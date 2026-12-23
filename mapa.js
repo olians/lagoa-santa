@@ -280,14 +280,19 @@ function draw() {
   if(document.body.classList.contains("alone"))return;
   if(res.some(LagoaInterface.validPoint))loadBase();
   const zoom=map.getZoom();
-  if(lastDraw&&lastDraw.res===res&&lastDraw.pos===pos&&lastDraw.chosen===chosen&&lastDraw.zoom===zoom){updateSelection();return;}
-  lastDraw={res,pos,chosen,zoom};
+  if(lastDraw&&lastDraw.res===res&&lastDraw.pos===pos&&lastDraw.chosen===chosen&&lastDraw.zoom===zoom&&lastDraw.sel===sel){updateSelection();return;}
+  lastDraw={res,pos,chosen,zoom,sel};
   markers.clearLayers();grouped.clear();
   const z=map.getZoom();
   if(pos&&chosen)L.circleMarker(pos,{radius:7,color:"white",fillColor:"#0670d0",fillOpacity:1}).addTo(markers);
   const entries=res.filter(LagoaInterface.validPoint).map(d=>{const p=map.project([d.latitude,d.longitude]);return {id:d.id,x:p.x,y:p.y,d};});
   const rank=new Map(res.map((d,i)=>[d.id,i]));
-  for(const {items} of LagoaInterface.cluster(entries,44)){
+  // The selected place must have its own pin, not the centroid of a
+  // cluster (including several businesses at the same documented point).
+  const selectedEntry=entries.find(e=>e.id===sel);
+  const clusters=LagoaInterface.cluster(entries.filter(e=>e.id!==sel),44);
+  if(selectedEntry)clusters.push({items:[selectedEntry]});
+  for(const {items} of clusters){
     const a=items.map(x=>x.d).sort((a,b)=>rank.get(a.id)-rank.get(b.id)),d=a[0],n=a.length,[glyph,color]=symbol(d);
     const pt=n===1?[d.latitude,d.longitude]:[a.reduce((t,x)=>t+x.latitude,0)/n,a.reduce((t,x)=>t+x.longitude,0)/n];
     const title=n>1?n+" locais agrupados":d.nome+(isApprox(d)?" · localização aproximada":"");
@@ -296,6 +301,7 @@ function draw() {
     const m=L.marker(pt,{icon:L.divIcon({className:"dot"+(selected?" selected-pin":""),iconSize:[44,48],iconAnchor:[22,n>1?24:45],html}),title,keyboard:true,riseOnHover:true,zIndexOffset:selected?900:0}).addTo(markers);
     a.forEach(x=>grouped.set(x.id,m));
     m.getElement().setAttribute("aria-label",title);
+    if(n===1)m.getElement().dataset.recordId=d.id;
     m.bindTooltip(esc(title),{offset:[0,-39],direction:"top"});
     m.on("click",()=>{
       if(n===1)selectRecord(d,true);
@@ -308,6 +314,7 @@ function draw() {
 
 function updateSelection(){
   const sel=getState().sel;
+  if(lastDraw&&lastDraw.sel!==sel&&!document.body.classList.contains("alone")){draw();return;}
   for(const m of new Set(grouped.values())){const on=grouped.get(sel)===m;m.getElement()?.classList.toggle("selected-pin",on);m.setZIndexOffset(on?900:0);}
   updatePeek();
 }
@@ -324,7 +331,13 @@ function highlight(id, on) {
   else m.closeTooltip();
 }
 
-return {draw,frame,highlight,updateSelection,loadBase,original,invalidateSize:options=>map.invalidateSize(options),setView:(...args)=>map.setView(...args),panInside:(...args)=>map.panInside(...args)};
+function focusRecord(d){
+  if(!LagoaInterface.validPoint(d))return;
+  map.invalidateSize({pan:false});
+  map.setView([d.latitude,d.longitude],Math.max(18,map.getZoom()),{animate:false});
+  draw();
+}
+return {draw,frame,highlight,updateSelection,loadBase,original,focusRecord,invalidateSize:options=>map.invalidateSize(options),setView:(...args)=>map.setView(...args)};
 }
 root.LagoaMapa={create};
 })(globalThis);

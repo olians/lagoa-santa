@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, feat/lago-1.0]
   workflow_dispatch:
+  schedule:
+    - cron: "17 12 * * 1"
 permissions:
   contents: read
 jobs:
@@ -32,6 +34,7 @@ jobs:
           python3 scripts/gerar_publicacao.py --check
           python3 scripts/validar_publicacao.py
           python3 scripts/validar_seguranca.py
+          python3 scripts/validar_privacidade_publicacao.py
       - name: Testes de catálogo e sintaxe
         run: |
           python3 -m unittest discover -s tests -p 'test_*.py'
