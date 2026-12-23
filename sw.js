@@ -1,7 +1,10 @@
 /* Versioned app shell, progressive optional downloads and no third-party cache. */
 importScripts("./release.js");
 const release=self.LS_RELEASE;
-const prefix="ls360-"+self.registration.scope+"-";
+// The monolithic worker deletes every cache with its original prefix.
+// A distinct namespace prevents late legacy activation from deleting a new shell.
+const oldPrefix="ls360-"+self.registration.scope+"-";
+const prefix="ls360-v2-"+self.registration.scope+"-";
 const shell=prefix+"core-"+release.version,optional=prefix+"extra-"+release.version;
 const url=p=>new URL(p,self.registration.scope).href;
 const core=new Map(Object.entries(release.core)),extra=new Map(Object.entries(release.extra));
@@ -29,10 +32,12 @@ self.addEventListener("install",event=>{
   // On regular updates the user chooses to reload or closes all clients.
  })());
 });
-function isLegacy(key){return key.startsWith(prefix)&&!key.startsWith(prefix+"core-")&&!key.startsWith(prefix+"extra-");}
+function isLegacy(key){return key.startsWith(oldPrefix)&&!key.startsWith(oldPrefix+"core-")&&!key.startsWith(oldPrefix+"extra-");}
+function managed(key){return key.startsWith(prefix)||key.startsWith(oldPrefix);}
+function isCore(key){return key.startsWith(prefix+"core-")||key.startsWith(oldPrefix+"core-");}
 self.addEventListener("activate",event=>event.waitUntil((async()=>{
- const old=(await caches.keys()).filter(k=>k.startsWith(prefix)&&k!==shell&&k!==optional);
- const candidates=old.filter(k=>!k.startsWith(prefix+"core-"));
+ const old=(await caches.keys()).filter(k=>managed(k)&&k!==shell&&k!==optional);
+ const candidates=old.filter(k=>!isCore(k));
  const target=await caches.open(optional);
  let hadLegacyMap=false;
  for(const key of candidates){

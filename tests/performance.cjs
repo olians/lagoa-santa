@@ -80,7 +80,7 @@ async function migrate(browser){
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow",reducedMotion:"reduce"});
  try{
   let page=await context.newPage();await page.goto(s.url);await page.locator("body[data-screen=home]").waitFor();
-  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:90000});
+  await page.waitForFunction(async()=>{const reg=await navigator.serviceWorker.getRegistration();const c=navigator.serviceWorker.controller;return c&&c===reg?.active&&c.state==="activated";},undefined,{timeout:90000});
   const legacy=await page.evaluate(async()=>{const keys=await caches.keys();return keys.find(k=>k.includes("interface-20261222-v6"));});assert(legacy,"cache legado deve existir");
   // Store a real ID before updating, then wait for the new controller to
   // claim the existing client, not merely for the old cache to disappear.
@@ -91,16 +91,17 @@ async function migrate(browser){
   await page.waitForFunction(async old=>{
    const keys=await caches.keys(),reg=await navigator.serviceWorker.getRegistration();
    const controller=navigator.serviceWorker.controller;
-   return controller&&controller!==window.legacyController&&controller===reg.active&&controller.state==="activated"&&!keys.includes(old)&&keys.some(k=>k.includes("-core-"));
+   return controller&&controller!==window.legacyController&&controller===reg.active&&controller.state==="activated"&&!keys.includes(old)&&keys.some(k=>k.startsWith("ls360-v2-")&&k.includes("-core-"));
   },legacy,{timeout:90000});
   // Verify the exact new shell, then the real navigation response. The old
   // tab may still be displaying a legacy document while the controller changes.
   const cachedNew=await page.evaluate(async()=>{
-   const k=(await caches.keys()).find(k=>k.includes("-core-"));
-   const html=await (await (await caches.open(k)).match(new URL("index.html",location.href))).text();
-   return html.includes('id="pwaOpen"');
+   const keys=await caches.keys(),k=keys.find(k=>k.startsWith("ls360-v2-")&&k.includes("-core-"));
+   if(!k)return {keys,ok:false};
+   const cache=await caches.open(k),hit=await cache.match(new URL("index.html",location.href).href);
+   return {keys,ok:!!hit&&((await hit.text()).includes('id="pwaOpen"')),entries:(await cache.keys()).length};
   });
-  assert(cachedNew,"núcleo migrado deve conter o HTML novo");
+  assert(cachedNew.ok,"núcleo migrado deve conter o HTML novo: "+JSON.stringify(cachedNew));
   const reload=await page.reload({waitUntil:"load"});
   const displayed=await page.locator("#pwaOpen").count();
   const navigationInfo={url:reload?.url(),fromWorker:reload?.fromServiceWorker(),status:reload?.status(),newUi:displayed===1,htmlHasNewUi:(await reload?.text())?.includes('id="pwaOpen"'),body:(await page.locator("body").innerText()).slice(0,160)};
