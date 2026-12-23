@@ -14,9 +14,28 @@ test("LAGO: same PWA identity and all primary brand resources are local and prec
  assert.equal(manifest.id,"./");assert.equal(manifest.scope,"./");assert.equal(manifest.start_url,"./");
  assert.equal(manifest.short_name,"LAGO!");
  assert(manifest.icons.some(i=>i.purpose==="maskable"));
- for(const p of ["logo.webp","inter-regular.woff","inter-bold.woff","space-bold.woff","rota-clara.svg","rota-escura.svg","sem-resultados.webp","sem-salvos.webp","favicon.png","apple-touch-icon.png"]){
+ for(const p of ["logo-compact.webp","inter-regular.woff2","inter-bold.woff2","space-bold.woff2","rota-clara.svg","rota-escura.svg","sem-resultados.webp","sem-salvos.webp","favicon.png","apple-touch-icon.png"]){
   assert(fs.existsSync(path.join(root,"marca",p)));assert(release.core["marca/"+p]);
  }
+ assert(fs.existsSync(path.join(root,"marca/logo.webp")));
  for(const icon of manifest.icons)assert(release.core[icon.src]||release.extra[icon.src]);
- assert(read("index.html").includes('aria-label="LAGO! — Voltar ao início"'));
+ assert(read("index.html").includes('aria-label="LAGO! O portal da cidade — Voltar ao início"'));
+});
+
+test("LAGO: local theme respects both stored modes without changing legacy keys",()=>{
+ const storage=require("../storage.js");
+ const original=global.localStorage;
+ try{
+  let value=null;global.localStorage={getItem:key=>{assert.equal(key,"lsdark");return value}};
+  assert.equal(storage.themePreference(),null);
+  value="1";assert.equal(storage.themePreference(),true);
+  value="0";assert.equal(storage.themePreference(),false);
+ }finally{if(original===undefined)delete global.localStorage;else global.localStorage=original;}
+});
+test("LAGO: map preview is local, compact and part of the offline release",()=>{
+ for(const name of ["mapa-previa-clara.svg","mapa-previa-escura.svg"]){
+  const file="marca/"+name,svg=read(file);
+  assert(svg.length<35000);assert(release.core[file]);
+  assert(!/<(?:script|image|foreignObject)\b|\bon\w+=/i.test(svg));
+ }
 });

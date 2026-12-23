@@ -6,7 +6,6 @@ let promptEvent=null,registration=null,refreshRequested=false,preparing=false;
 let controlled=!!navigator.serviceWorker?.controller,waitingTimer=null,prepareEnd=null;
 const UPDATE_TIMEOUT=120000,PROGRESS_TIMEOUT=90000;
 function status(message){$("pwaState").textContent=message;}
-function warmFonts(){if(navigator.serviceWorker?.controller)for(const name of ["dm-regular.woff","dm-bold.woff"])fetch("./"+name).catch(()=>{});}
 function showUpdate(){
  const button=$("pwaUpdate");
  if(registration?.waiting){button.hidden=false;if(!refreshRequested){button.disabled=false;button.textContent="Nova versão disponível · atualizar";}}
@@ -67,7 +66,7 @@ if(!("serviceWorker" in navigator))return;
 window.addEventListener("load",()=>{
  // Keep registration and the first cache download off the critical rendering path.
  navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{
-  registration=reg;showUpdate();warmFonts();
+  registration=reg;showUpdate();
   function track(worker){
    if(!worker)return;
    worker.addEventListener("statechange",()=>{
@@ -86,7 +85,7 @@ navigator.serviceWorker.addEventListener("controllerchange",()=>{
  // Reload every previously controlled guide tab, not just the clicked tab.
  if(controlled||refreshRequested){prepareEnd?.();location.reload();return;}
  controlled=true;
- warmFonts();
+
  if($("pwaPanel").open)status("Guia básico disponível offline neste navegador.");
 });
 })();

@@ -44,7 +44,7 @@ def distance(a,b):
 
 def analyse(records,as_of=None,root=ROOT):
     as_of=as_of or as_of_today()
-    boundary=json.loads((root/'limites_municipais.geojson').read_text())
+    boundary=json.loads((root/'limites_municipais.geojson').read_text(encoding="utf-8"))
     errors,warnings,counts=audit(records,boundary,lambda p:(root/p).is_file())
     if errors: raise ValueError('Catálogo inválido: execute validar_catalogo.py')
     public=[d for d in records if not d.get('oculto')]
@@ -118,7 +118,7 @@ def main():
     parser.add_argument('--private-queue',type=pathlib.Path,help='Arquivo NOVO fora do repositório; IDs públicos e motivos, sem contatos ou dados ocultos.')
     args=parser.parse_args()
     if args.as_of is None and '--as-of' in sys.argv:parser.error('data inválida')
-    report,queue=analyse(json.loads(args.catalog.read_text()),args.as_of)
+    report,queue=analyse(json.loads(args.catalog.read_text(encoding="utf-8")),args.as_of)
     if args.private_queue:
         path=args.private_queue.resolve()
         if path.is_relative_to(ROOT):parser.error('Fila privada deve ficar fora do repositório')

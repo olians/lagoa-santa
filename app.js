@@ -4,7 +4,9 @@ async function readLocal(name) {
   return r.json();
 }
 async function boot(){
- const data=await readLocal("empresas.min.json");
+ const updateConnection=()=>{const status=document.getElementById("offlineStatus");if(status)status.hidden=navigator.onLine;};
+  updateConnection();window.addEventListener("online",updateConnection);window.addEventListener("offline",updateConnection);
+  const data=await readLocal("empresas.min.json");
  const archived = new Map(data.filter(d=>d.oculto).map(d=>[d.id,d]));
  const consolidated = data.filter(d=>d.mesclado_em).map(d=>[d.id,d.mesclado_em]);
  data.splice(0,data.length,...data.filter(d=>!d.oculto));
@@ -266,7 +268,7 @@ function quickLink(url,label,glyph,d,tip=""){
   return '<a class="quick-action" href="'+esc(url)+'" '+(url.startsWith("tel:")?'':'target="_blank" rel="noopener noreferrer" ')+'aria-label="'+esc(label+" · "+d.nome+(tip?" · "+tip:""))+'"'+title+'>'+icon(glyph)+esc(label)+'</a>';
 }
 function saveButton(d){
-  return '<button type="button" class="quick-save" data-save-id="'+esc(d.id)+'" aria-pressed="'+fav.has(d.id)+'" aria-label="'+esc((fav.has(d.id)?"Remover dos salvos":"Salvar")+" · "+d.nome)+'">'+icon("heart")+(fav.has(d.id)?"Salvo":"Salvar")+'</button>';
+  return '<button type="button" class="quick-save" data-save-id="'+esc(d.id)+'" aria-pressed="'+fav.has(d.id)+'" aria-label="'+esc((fav.has(d.id)?"Salvo — remover dos favoritos":"Salvar")+" · "+d.nome)+'">'+icon("heart")+(fav.has(d.id)?"Salvo":"Salvar")+'</button>';
 }
 function resultRow(d) {
   const phone=LagoaBusca.phone(d),wa=LagoaBusca.whatsapp(d),route=routeFor(d),ig=instagramProfile(d.instagram);
@@ -313,7 +315,7 @@ const topics=[
 $("categories").innerHTML=topics.map(([n,q,k])=>'<button data-query="'+esc(q)+'">'+icon(k)+'<span>'+n+'</span></button>').join("");
 const small=()=>matchMedia("(max-width:820px)").matches;
 
-let mapModule=null,mapPromise=null,idleMap=null,requestedView=null;
+let mapModule=null,mapPromise=null,requestedView=null;
 const mapVisible=()=>document.body.dataset.surface!=="list";
 function script(src){return new Promise((resolve,reject)=>{const el=document.createElement("script");el.src="./"+src;el.async=true;el.onload=resolve;el.onerror=()=>{el.remove();reject(new Error(src));};document.head.append(el);});}
 function mapStyle(){if(document.getElementById("mapStyle"))return Promise.resolve();return new Promise((resolve,reject)=>{const el=document.createElement("link");el.id="mapStyle";el.rel="stylesheet";el.href="./mapa.css";el.onload=resolve;el.onerror=()=>{el.remove();reject(new Error("mapa.css"));};document.head.append(el);});}
@@ -344,9 +346,10 @@ const map={
 function draw(){
  if(!mapVisible())return;
  if(mapModule){mapModule.draw();return;}
- // Home desktop gets a non-blocking map preview; results/maps request it immediately.
- if(chosen||screen==="map"){ensureMap();return;}
- if(idleMap===null){const run=()=>{idleMap=null;if(mapVisible())ensureMap();};idleMap=window.requestIdleCallback?requestIdleCallback(run,{timeout:1800}):setTimeout(run,180);}
+ // Home remains lightweight until the user opens the map. Results and
+   // the dedicated map screen initialise immediately.
+   if(chosen||screen==="map"){ensureMap();return;}
+   $("mapLoading").hidden=false;$("mapLoading").textContent="Abrir mapa local";
 }
 function frame(force=false){if(mapModule&&mapVisible())mapModule.frame(force);}
 function original(){mapModule?.original();}
@@ -435,6 +438,8 @@ let screen="home",manualMode=null,locationRequest=0,exploreContext=null,listPosi
 function renderSurface(){
   const mode=LagoaInterface.viewportMode(innerWidth,screen,manualMode);
   document.body.dataset.screen=screen;document.body.dataset.surface=mode;
+    $("resultsHeading").textContent=only?"Favoritos":screen==="map"?"Locais no mapa":"Resultados";
+    $("savedPrivacy").hidden=!only;
   document.body.classList.toggle("alone",mode==="list");
   const nav={home:"home",explore:"explore",map:"mapTab",saved:"fav"};
   for(const id of Object.values(nav)){const el=$(id),on=id===nav[screen];el.classList.toggle("on",on);if(on)el.setAttribute("aria-current","page");else el.removeAttribute("aria-current");}
@@ -456,7 +461,7 @@ function setSurface(mode){
 }
 function captureExplore(){return {q:$("q").value,values:[...combo,"km"].map(k=>[k,$(k).value]),checks:checks.filter(k=>$(k).checked),sortMode,sortTouched,showAll,scroll:document.body.dataset.surface==="map"?listPosition:$("list").scrollTop,sel,limit};}
 function navigate(next){
-  if(next===screen){if(next==="home")document.querySelector("aside").scrollTop=0;return;}
+  if(next===screen){if(next==="home"){document.querySelector("aside").scrollTop=0;document.querySelector("main").scrollTop=0};return;}
   hideIdeas();$("box").close();
   if(screen==="explore"||screen==="map"&&!only)exploreContext=captureExplore();
   if(next==="map"&&chosen){setSurface("map");return;}
@@ -467,7 +472,7 @@ function navigate(next){
   else if(next!=="home"){showAll=true;
     if(exploreContext){const c=exploreContext;$("q").value=c.q;c.values.forEach(([k,v])=>$(k).value=k==="km"&&!pos?"":v);c.checks.forEach(k=>$(k).checked=true);sortMode=c.sortMode==="distance"&&!pos?"relevance":c.sortMode;sortTouched=c.sortTouched;showAll=c.showAll||next==="map";search(false);limit=c.limit;sel=c.sel;listPosition=c.scroll;list();$("list").scrollTop=c.scroll;updateSelection();if(document.body.dataset.surface!=="list"){map.invalidateSize({pan:false});draw();frame(true);}return;}
   }
-  search();if(next==="home"){document.querySelector("aside").scrollTop=0;if(location.hash)try{history.replaceState(null,"",location.href.split("#")[0]);}catch{}}
+  search();if(next==="home"){document.querySelector("aside").scrollTop=0;document.querySelector("main").scrollTop=0;if(location.hash)try{history.replaceState(null,"",location.href.split("#")[0]);}catch{}}
 }
 let lastWidth=innerWidth;
 function resizeSurface(){if((lastWidth<=820)!==(innerWidth<=820)){manualMode=null;renderSurface();if(document.body.dataset.surface!=="list"){map.invalidateSize({pan:false});draw();frame(true);}}lastWidth=innerWidth;}
@@ -500,7 +505,7 @@ function search(reframe = true, preview=false) {
   if(currentSearch!==output){currentSearch=output;res=output.rows.map(x=>x.d);resultMeta=new Map(output.rows.map(x=>[x.d.id,x]));}
   chosen=selecting;
   $("sort").value=effectiveSort;
-  $("q").placeholder=only?"Buscar nos salvos":small()?"O que você precisa?":"Ex. farmácia 24h, pizza que entrega…";
+  $("q").placeholder=only?"Buscar nos favoritos":small()?"O que você precisa?":"Ex. farmácia 24h, pizza que entrega…";
   $("clear").hidden=!$("q").value;
   $("filter").classList.toggle("active",!!active.length);
   if(chosen&&screen==="home")screen=only?"saved":"explore";
@@ -513,8 +518,8 @@ function search(reframe = true, preview=false) {
   }else if(!chosen&&backWatcher){backWatcher.destroy();backWatcher=null;}
   $("hint").hidden=chosen;
   $("locationStatus").hidden=!pos;
-  $("filterCount").textContent=active.length; $("filterCount").hidden=!active.length;
-  $("badge").textContent=fav.size||"";
+  $("filterCount").textContent=active.length; $("filterCount").hidden=!active.length;$("filter").setAttribute("aria-label",active.length?"Filtros · "+active.length+" ativos":"Filtros");
+  $("badge").textContent=fav.size||"";$("fav").setAttribute("aria-description",fav.size?fav.size+" favoritos salvos":"Nenhum favorito salvo");
   $("share").hidden=only;
   document.body.classList.toggle("searching",chosen);
   $("activeFilters").innerHTML=active.map(k=>'<button data-remove="'+k+'" aria-label="Remover filtro: '+esc(k==="km"?km+" km":checks.includes(k)?labels[k]:$(k).value)+'">'+esc(k==="km"?km+" km":checks.includes(k)?labels[k]:$(k).value)+icon("x")+"</button>").join("");
@@ -525,7 +530,7 @@ function search(reframe = true, preview=false) {
     const n=res.filter(LagoaInterface.validPoint).length;
     const alternatives=res.length-output.exactCount,flags=parsed.flags;
     const constrained=parsed.hood||[...flags].some(f=>f!=="near");
-    $("count").innerHTML="<b>"+(only?"Salvos · ":"")+res.length+(res.length===1?" opção":" opções")+"</b><span>"+(n?n+" no mapa":"Sem ponto no mapa")+"</span>";
+    $("count").innerHTML="<b>"+(only?"Favoritos · ":"")+res.length+(res.length===1?" opção":" opções")+"</b><span>"+(n?n+" no mapa":"Sem ponto no mapa")+"</span>";
     const notes=[];
     if(output.relatedOnly)notes.push("Não encontramos o serviço solicitado. Veja referências relacionadas; não são prestadores confirmados.");
     else if(constrained&&alternatives)notes.push((output.exactCount?output.exactCount+" compatíveis com os critérios. ":"Nenhuma combinação integralmente confirmada. ")+alternatives+" alternativa"+(alternatives===1?"":"s")+" sinalizada"+(alternatives===1?"":"s")+".");
@@ -599,12 +604,12 @@ function list() {
 function toggleSaved(id){
   if(!data.some(d=>d.id===id))return;
   fav.has(id)?fav.delete(id):fav.add(id);
-  put("fav",[...fav]);renderedListHTML=null;$("badge").textContent=fav.size||"";
+  put("fav",[...fav]);renderedListHTML=null;$("badge").textContent=fav.size||"";$("fav").setAttribute("aria-description",fav.size?fav.size+" favoritos salvos":"Nenhum favorito salvo");
   say(fav.has(id)?"Estabelecimento salvo":"Removido dos salvos");
   if(only&&!fav.has(id)){search(false);if($("box").open)$("box").close();return;}
   const d=data.find(x=>x.id===id);
   document.querySelectorAll("[data-save-id]").forEach(b=>{
-    if(b.dataset.saveId===id){b.setAttribute("aria-pressed",fav.has(id));b.setAttribute("aria-label",(fav.has(id)?"Remover dos salvos":"Salvar")+" · "+d.nome);b.innerHTML=icon("heart")+(fav.has(id)?"Salvo":"Salvar");}
+    if(b.dataset.saveId===id){b.setAttribute("aria-pressed",fav.has(id));b.setAttribute("aria-label",(fav.has(id)?"Salvo — remover dos favoritos":"Salvar")+" · "+d.nome);b.innerHTML=icon("heart")+(fav.has(id)?"Salvo":"Salvar");}
   });
   if($("save")){$("save").textContent=fav.has(id)?"♥ Salvo":"♡ Salvar";$("save").setAttribute("aria-pressed",fav.has(id));}
 }
@@ -1019,7 +1024,15 @@ function openFilters(bairro=false){
   if(bairro)$("bairroSearch").focus();
 }
 $("filter").onclick=()=>openFilters();
-$("homeBairro").onclick=()=>openFilters(true);
+$("homeBairro").onclick=$("allNeighborhoods").onclick=()=>openFilters(true);
+  $("homeNeighborhoods").innerHTML=LagoaInterface.options(data,"bairro")
+    .filter(([name])=>name!=="Não informado").sort((a,b)=>b[1]-a[1]).slice(0,6)
+    .map(([name,count])=>'<button data-home-bairro="'+esc(name)+'">'+icon("pin")+'<span>'+esc(name)+'</span><small>'+count+'</small></button>').join("");
+  $("homeNeighborhoods").addEventListener("click",e=>{
+    const b=e.target.closest("[data-home-bairro]");if(!b)return;
+    clearFields();rebuildDependentOptions("",b.dataset.homeBairro);
+    $("bairro").value=b.dataset.homeBairro;showAll=true;search();
+  });
 $("options").onchange=updateFilterChoices;
 $("bairroSearch").oninput=updateFilterChoices;
 $("filters").onclose=()=>{
@@ -1041,15 +1054,15 @@ $("reset").onclick=()=>{
 };
 
 $("share").onclick = () => share();
-function setTheme(dark) {
-  document.body.classList.toggle("dark", dark);
+function setTheme(dark,persist=true) {
+    LagoaStorage.applyTheme(dark);
   $("theme").setAttribute("aria-pressed", dark);
   $("theme").setAttribute("aria-label",dark?"Ativar modo claro":"Ativar modo escuro");
   $("theme").innerHTML = icon(dark ? "sun" : "moon");
-  put("dark", dark ? 1 : 0);
+  if(persist)put("dark", dark ? 1 : 0);
 }
 $("theme").onclick = () => setTheme(!document.body.classList.contains("dark"));
-setTheme(get("dark") === 1);
+setTheme(LagoaStorage.themePreference()??matchMedia("(prefers-color-scheme: dark)").matches,false);
 $("info").onclick = () => {
   show(
     '<h2>LAGO! — O portal da cidade</h2><p class="independent-note">Guia comercial independente, anteriormente Lagoa Santa 360. Sem vínculo com a Prefeitura, a PPP municipal Lagoa Santa 360 ou empresas cadastradas.</p><div class="groups"><button id="numbers">' +

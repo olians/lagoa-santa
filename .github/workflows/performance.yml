@@ -2,7 +2,7 @@ name: Performance e offline
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feat/lago-1.0]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,6 +32,8 @@ jobs:
         run: |
           git worktree add --detach "$RUNNER_TEMP/ls-baseline" 3bf6ed956e96657355d08165fd62c3cf6a6c96a5
           echo "BASELINE_DIR=$RUNNER_TEMP/ls-baseline" >> "$GITHUB_ENV"
+          git worktree add --detach "$RUNNER_TEMP/ls-published" 319e6d7b7374a52de330d73e24e66cf4f1e049e1
+          echo "PREVIOUS_DIR=$RUNNER_TEMP/ls-published" >> "$GITHUB_ENV"
       - name: Comparar laboratório móvel e testar uso offline
         run: |
           set -o pipefail

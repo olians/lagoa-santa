@@ -83,11 +83,11 @@ for (let k of ["grass", "shrub", "forest", "park", "water"]) {
       stroke: false,
       fillOpacity: 1,
       fillColor: {
-        grass: "#e1ecd5",
-        shrub: "#d6e9cf",
-        forest: "#c8e5ca",
-        park: "#b4dfb9",
-        water: "#91d5f0",
+        grass: "#edf1e8",
+        shrub: "#e3ebdf",
+        forest: "#d8e5db",
+        park: "#d6e4d7",
+        water: "#b6d9ef",
       }[k],
     },
   }).addTo(ruas);
@@ -96,10 +96,10 @@ for (let f of vias.features)
   streets[+f.properties.eixo].push(...f.geometry.coordinates);
 
 for (let [k, col, w] of [
-  [0, "#dadbd1", 1.1],
+  [0, "#d4dbe5", 1.1],
   [0, "#ffffff", 0],
-  [1, "#e5bc76", 1.45],
-  [1, "#ffdf97", 0],
+  [1, "#d6a579", 1.45],
+  [1, "#fbe6d1", 0],
 ]) {
   roads.push([
     L.geoJSON(

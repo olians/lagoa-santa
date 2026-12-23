@@ -2,7 +2,7 @@ import unittest, copy, json, pathlib, sys
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 from validar_catalogo import audit, intervals_ok, url_ok
-boundary=json.loads((ROOT/'limites_municipais.geojson').read_text())
+boundary=json.loads((ROOT/'limites_municipais.geojson').read_text(encoding="utf-8"))
 record={'id':'public','nome':'Negócio teste','categoria':'Alimentação','subcategoria':'Restaurante','municipio':'Lagoa Santa','uf':'MG','precisao':'Sem localização confirmada','fontes':'https://example.org/'}
 class ValidatorTest(unittest.TestCase):
     def run_audit(self, rows, baseline=None):

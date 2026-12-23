@@ -48,11 +48,14 @@ self.addEventListener("activate",event=>event.waitUntil((async()=>{
  const old=(await caches.keys()).filter(k=>managed(k)&&k!==shell&&k!==optional);
  const candidates=old.filter(k=>!isCore(k));
  const target=await openCache(optional);
- let hadLegacyMap=false;
+ let hadLegacyMap=false,hadPreparedMap=false;
  for(const key of candidates){
   const source=await openCache(key);
   if(!source||!target)continue;
   if(isLegacy(key)&&await matchCache(source,url("vias.geojson")))hadLegacyMap=true;
+  // Keep the previously prepared offline map, but never migrate mismatched bytes.
+  const previousMap=await Promise.all(release.map.map(p=>matchCache(source,url(p))));
+  if(release.map.length&&previousMap.every(Boolean))hadPreparedMap=true;
   // Only copy still-published, byte-identical resources; never migrate the
   // old data, HTML shell, or images no longer referenced by public records.
   const paths=[...extra.keys()];
@@ -65,6 +68,8 @@ self.addEventListener("activate",event=>event.waitUntil((async()=>{
  // Old offline maps need the newly extracted controller and CSS. Failure
  // here never blocks the core; the map can be prepared again later.
  if(hadLegacyMap)await Promise.allSettled(["mapa.js","mapa.css"].map(optionalResponse));
+ // Only fill missing current-release map resources for a complete prior map.
+ if(hadPreparedMap)await Promise.allSettled(release.map.map(optionalResponse));
  for(const key of old)await caches.delete(key);
  await self.clients.claim();
  // Original monolithic builds have no update UI; prior v2 reloads only the

@@ -32,7 +32,7 @@ async function lab(browser,root,label){
    try{new PerformanceObserver(list=>{for(const e of list.getEntries())if(e.interactionId)window.lab.events.push(e.duration);}).observe({type:"event",buffered:true,durationThreshold:16});}catch{}
   });
   const cdp=await context.newCDPSession(page);
-  await cdp.send("Network.enable");await cdp.send("Network.setCacheDisabled",{cacheDisabled:true});
+  await cdp.send("Network.enable");await cdp.send("Performance.enable");await cdp.send("Network.setCacheDisabled",{cacheDisabled:true});
   await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:150,downloadThroughput:1600000/8,uploadThroughput:750000/8,connectionType:"cellular3g"});
   await cdp.send("Emulation.setCPUThrottlingRate",{rate:4});
   await page.goto(url,{waitUntil:"domcontentloaded",timeout:60000});await page.locator("body[data-screen=home]").waitFor({timeout:60000});
@@ -43,11 +43,13 @@ async function lab(browser,root,label){
   await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");await page.locator("#list .item").first().waitFor({timeout:60000});
   await page.waitForTimeout(100);
   const interaction=await page.evaluate(t=>({searchMs:Math.round(performance.now()-t),maxEventMs:lab.events.length?Math.max(...lab.events):null}),before);
+  const metrics=(await cdp.send("Performance.getMetrics")).metrics;
+  interaction.heapUsedBytes=Math.round(metrics.find(m=>m.name==="JSHeapUsedSize")?.value||0);
   samples.push({readyMs:Math.round(ready),...cold,...interaction});
   await context.close();
  }}finally{server.close();}
  const median=k=>samples.map(s=>s[k]).sort((a,b)=>a-b)[1];
- console.log("LAB "+JSON.stringify({label,samples,median:{readyMs:median("readyMs"),lcp:median("lcp"),cls:median("cls"),resources:median("resources"),decoded:median("decoded"),transfer:median("transfer"),searchMs:median("searchMs")}}));
+ console.log("LAB "+JSON.stringify({label,samples,median:{readyMs:median("readyMs"),lcp:median("lcp"),cls:median("cls"),resources:median("resources"),decoded:median("decoded"),transfer:median("transfer"),searchMs:median("searchMs"),maxEventMs:median("maxEventMs"),heapUsedBytes:median("heapUsedBytes")}}));
  if(label==="after")assert(samples.every(s=>!s.mapRequested),"mapa entrou no carregamento mobile");
 }
 async function offline(browser){
@@ -70,7 +72,7 @@ async function offline(browser){
   const item=page.locator("#list .item").first();await item.waitFor();assert.match(await item.innerText(),/Central Farma/i);
   await page.locator("#mapView").click();await page.locator("#map.leaflet-container .dot").first().waitFor();
   assert.deepEqual(errors,[]);
-  console.log("OFFLINE OK · núcleo com 11 recursos, sem pré-cache de capas; falha cartográfica isolada, retomada e busca/mapa sem rede.");
+  console.log("OFFLINE OK · núcleo com "+core+" recursos, sem pré-cache de capas; falha cartográfica isolada, retomada e busca/mapa sem rede.");
  }finally{await context.close();s.server.close();}
 }
 async function updateTabs(browser){
@@ -81,7 +83,7 @@ async function updateTabs(browser){
  try{
   fs.cpSync(ROOT,temp,{recursive:true,filter:p=>![".git","node_modules","__pycache__"].includes(path.basename(p))});
   const index=path.join(temp,"index.html");fs.writeFileSync(index,fs.readFileSync(index,"utf8").replace("<html ","<html data-audit-release=\"new\" "));
-  execFileSync("python3",[path.join(temp,"scripts","gerar_publicacao.py")]);
+  execFileSync(process.env.PYTHON_PATH||"python3",[path.join(temp,"scripts","gerar_publicacao.py")]);
   const a=await context.newPage();await a.goto(s.url);await a.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:60000});
   const b=await context.newPage();await b.goto(s.url);await b.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:60000});
   const favorite=JSON.parse(fs.readFileSync(path.join(ROOT,"empresas.min.json"),"utf8")).find(d=>!d.oculto&&/central farma/i.test(d.nome||"")).id;
@@ -141,7 +143,43 @@ async function migrate(browser){
   console.log("MIGRATION OK · núcleo antigo removido, recursos compatíveis migrados, favorito preservado, novo mapa e busca offline.");
  }finally{await context.close();s.server.close();}
 }
+async function versionedUpgrade(browser){
+ const previous=process.env.PREVIOUS_DIR;if(!previous)return;
+ let activeRoot=previous;const s=await serve(()=>activeRoot);
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow",reducedMotion:"reduce"});
+ try{
+  const page=await context.newPage();
+  await page.goto(s.url);await page.locator("body[data-screen=home]").waitFor();
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:60000});
+  await page.locator("#pwaOpen").click();await page.locator("#downloadMap").click();
+  await page.waitForFunction(()=>document.querySelector("#pwaState")?.textContent.includes("Preparação offline concluída"),undefined,{timeout:90000});
+  await page.keyboard.press("Escape");
+  const favorite=JSON.parse(fs.readFileSync(path.join(ROOT,"empresas.min.json"),"utf8")).find(d=>!d.oculto&&/central farma/i.test(d.nome||"")).id;
+  await page.evaluate(id=>{localStorage.setItem("lsfav",JSON.stringify([id]));localStorage.setItem("lsdark","1");},favorite);
+  activeRoot=ROOT;
+  await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
+  // The published build can expose this control before registration.waiting is synchronized.
+  const update=page.locator("#pwaUpdate");await update.waitFor({timeout:90000});
+  await update.click();
+  // Retry only if the original control is still visible and enabled; never bypass the UI.
+  await page.waitForTimeout(1000);
+  if(await update.isVisible()&&await update.isEnabled())await update.click();
+  await page.locator("#homeNeighborhoods button").first().waitFor({timeout:90000});
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("lsfav"))),[favorite]);
+  assert(await page.locator("body").evaluate(el=>el.classList.contains("dark")),"preferência de tema preservada");
+  const release=JSON.parse(fs.readFileSync(path.join(ROOT,"release.js"),"utf8").split("self.LS_RELEASE=")[1].trim().replace(/;$/,""));
+  const mapKept=await page.evaluate(async paths=>{const key=(await caches.keys()).find(k=>k.includes("-extra-")&&k.includes(paths.version));if(!key)return false;const c=await caches.open(key);return (await Promise.all(paths.map.map(p=>c.match(new URL(p,location.href))))).every(Boolean);},{version:release.version,map:release.map});
+  assert(mapKept,"mapa anteriormente preparado completo após atualização");
+  const session=await context.newCDPSession(page);const manifest=await session.send("Page.getAppManifest");assert.equal(manifest.errors.filter(e=>e.critical).length,0);
+  await context.setOffline(true);await page.reload();await page.locator("#homeNeighborhoods button").first().waitFor();
+  await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");await page.locator("#list .item").first().waitFor();
+  await page.locator("#mapView").click();await page.locator("#map.leaflet-container .dot").first().waitFor();
+  await page.waitForFunction(()=>!document.querySelector("#map").classList.contains("pending"));
+  console.log("VERSIONED UPGRADE OK · publicação anterior atualizada; manifesto válido, favorito, tema e mapa preparado offline preservados.");
+ }finally{await context.close();s.server.close();}
+}
+
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:["--no-sandbox"]});
- try{if(baseline)await lab(browser,baseline,"before");await lab(browser,ROOT,"after");await offline(browser);await updateTabs(browser);await migrate(browser);}finally{await browser.close();}
+ try{if(process.env.PERFORMANCE_ONLY==="versioned"){await versionedUpgrade(browser);}else{if(baseline)await lab(browser,baseline,"before");await lab(browser,ROOT,"after");await offline(browser);await updateTabs(browser);await migrate(browser);await versionedUpgrade(browser);}}finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

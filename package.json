@@ -4,11 +4,13 @@
   "private": true,
   "description": "Dependências exclusivas dos testes locais e CI do guia estático",
   "devDependencies": {
-    "playwright": "1.66.1"
+    "playwright": "1.66.1",
+    "axe-core": "4.14.1"
   },
   "scripts": {
     "test": "node --test tests/*.test.js",
     "test:ui": "node tests/ui-smoke.cjs",
-    "test:offline": "node tests/performance.cjs"
+    "test:offline": "node tests/performance.cjs",
+    "test:accessibility": "node tests/accessibility.cjs"
   }
 }

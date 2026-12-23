@@ -2,10 +2,10 @@ const {test}=require("node:test"),assert=require("node:assert/strict"),vm=requir
 const {createHash,webcrypto}=require("node:crypto");
 const scope="https://example.org/lagoa-santa/";
 const hash=s=>createHash("sha1").update("blob "+Buffer.byteLength(s)+"\0").update(s).digest("hex");
-const files={"index.html":"core","offline.html":"offline","mapa.js":"map","vias.geojson":"roads","capas/atual.svg":"cover"};
+const files={"index.html":"core","offline.html":"offline","mapa.js":"map","mapa.css":"css","vias.geojson":"roads","capas/atual.svg":"cover"};
 function harness({failWrites=[],failOpen=false,failFetch=[],slowWrite=""}={}){
  const entries=new Map(),handlers={},messages=[],navigated=[];
- const release={version:"test",core:{"index.html":hash(files["index.html"]),"offline.html":hash(files["offline.html"])},extra:Object.fromEntries(["mapa.js","vias.geojson","capas/atual.svg"].map(p=>[p,hash(files[p])])),map:["mapa.js","vias.geojson"],images:["capas/atual.svg"],offlineSupport:[]};
+ const release={version:"test",core:{"index.html":hash(files["index.html"]),"offline.html":hash(files["offline.html"])},extra:Object.fromEntries(["mapa.js","mapa.css","vias.geojson","capas/atual.svg"].map(p=>[p,hash(files[p])])),map:["mapa.js","mapa.css","vias.geojson"],images:["capas/atual.svg"],offlineSupport:[]};
  const options={failWrites,failOpen,failFetch,slowWrite};
  const caches={
   async open(key){
@@ -74,4 +74,14 @@ test("Resposta incompatível com release é recusada",async()=>{
 test("Migração automática da versão monolítica atualiza abas do guia, preserva formulários",async()=>{
  const h=harness();await h.caches.open("ls360-"+scope+"-interface-old");
  await h.fire("activate");assert.deepEqual(h.navigated,[scope,scope+"?q=test"]);
+});
+
+test("Mapa completo previamente preparado recebe recursos atuais e continua offline",async()=>{
+ const h=harness(),old="ls360-v2-"+scope+"-extra-old",cache=await h.caches.open(old);
+ await cache.put(scope+"mapa.js",new Response("old controller"));await cache.put(scope+"mapa.css",new Response("css"));await cache.put(scope+"vias.geojson",new Response("roads"));
+ await h.fire("activate");const target=await h.caches.open("ls360-v2-"+scope+"-extra-test");
+ assert.equal(await (await target.match(scope+"mapa.js")).text(),"map");
+ assert.equal(await (await target.match(scope+"mapa.css")).text(),"css");
+ assert.equal(await (await target.match(scope+"vias.geojson")).text(),"roads");
+ assert.equal(await target.match(scope+"capas/atual.svg"),undefined);
 });

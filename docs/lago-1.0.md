@@ -39,3 +39,7 @@ são regeneradas junto ao release de cache; o domínio permanece inalterado.
 - Aprovação do nome e da transição de comunicação: verificar disponibilidade/registro
   da marca e domínio antes da alteração pública. E-mail e Instagram anteriores mantidos.
 - Somente após revisão e autorização, mesclar na main e publicar.
+
+## Etapa 2 — refinamento e validação
+
+Consulte [o relatório de refinamento, validação e checklist para o lançamento](./lago-1.0-etapa-2.md). A versão permanece na branch de desenvolvimento e exige autorização antes do merge e da publicação.
