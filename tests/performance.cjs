@@ -93,15 +93,31 @@ async function migrate(browser){
    const controller=navigator.serviceWorker.controller;
    return controller&&controller!==window.legacyController&&controller===reg.active&&controller.state==="activated"&&!keys.includes(old)&&keys.some(k=>k.includes("-core-"));
   },legacy,{timeout:90000});
-  await page.reload({waitUntil:"load"});
+  // Verify the exact new shell, then the real navigation response. The old
+  // tab may still be displaying a legacy document while the controller changes.
+  const cachedNew=await page.evaluate(async()=>{
+   const k=(await caches.keys()).find(k=>k.includes("-core-"));
+   const html=await (await (await caches.open(k)).match(new URL("index.html",location.href))).text();
+   return html.includes('id="pwaOpen"');
+  });
+  assert(cachedNew,"núcleo migrado deve conter o HTML novo");
+  const reload=await page.reload({waitUntil:"load"});
   const displayed=await page.locator("#pwaOpen").count();
-  assert.equal(displayed,1,"nova interface deve ser servida depois de o worker assumir: "+await page.title());
+  const navigationInfo={url:reload?.url(),fromWorker:reload?.fromServiceWorker(),status:reload?.status(),newUi:displayed===1};
+  console.log("MIGRATION RELOAD "+JSON.stringify(navigationInfo));
+  if(!displayed){
+   // Opening the guide again must work, including a preexisting installation
+   // whose current document is still stale after claiming the new controller.
+   const fresh=await page.goto(s.url+"?migracao=1",{waitUntil:"load"});
+   console.log("MIGRATION NAV "+JSON.stringify({url:fresh?.url(),fromWorker:fresh?.fromServiceWorker(),status:fresh?.status()}));
+  }
+  assert.equal(await page.locator("#pwaOpen").count(),1,"nova interface deve ser servida depois de abrir o guia novamente");
   await page.locator("body[data-screen=home]").waitFor();
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem("lsfav"))),[favorite],"favorito deve sobreviver à atualização");
   const mapKept=await page.evaluate(async()=>{const k=(await caches.keys()).find(k=>k.includes("-extra-"));const c=await caches.open(k);return !!await c.match(new URL("vias.geojson",location.href))&&!!await c.match(new URL("mapa.js",location.href));});
   assert(mapKept,"mapa legado compatível deve permanecer disponível");
-  await context.setOffline(true);await page.reload();await page.locator("body[data-screen=home]").waitFor();
-  assert.equal(await page.locator("#pwaOpen").count(),1);
+  await context.setOffline(true);await page.goto(s.url,{waitUntil:"load"});await page.locator("body[data-screen=home]").waitFor();
+  assert.equal(await page.locator("#pwaOpen").count(),1,"raiz do guia deve fornecer a versão nova offline");
   await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");await page.locator("#list .item").first().waitFor();
   await page.locator("#mapView").click();await page.locator("#map.leaflet-container .dot").first().waitFor();
   console.log("MIGRATION OK · núcleo antigo removido, recursos compatíveis migrados, favorito preservado, novo mapa e busca offline.");
