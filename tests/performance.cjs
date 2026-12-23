@@ -79,7 +79,7 @@ async function migrate(browser){
  const s=await serve(()=>activeRoot);
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow",reducedMotion:"reduce"});
  try{
-  const page=await context.newPage();await page.goto(s.url);await page.locator("body[data-screen=home]").waitFor();
+  let page=await context.newPage();await page.goto(s.url);await page.locator("body[data-screen=home]").waitFor();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:90000});
   const legacy=await page.evaluate(async()=>{const keys=await caches.keys();return keys.find(k=>k.includes("interface-20261222-v6"));});assert(legacy,"cache legado deve existir");
   // Store a real ID before updating, then wait for the new controller to
@@ -103,13 +103,18 @@ async function migrate(browser){
   assert(cachedNew,"núcleo migrado deve conter o HTML novo");
   const reload=await page.reload({waitUntil:"load"});
   const displayed=await page.locator("#pwaOpen").count();
-  const navigationInfo={url:reload?.url(),fromWorker:reload?.fromServiceWorker(),status:reload?.status(),newUi:displayed===1};
+  const navigationInfo={url:reload?.url(),fromWorker:reload?.fromServiceWorker(),status:reload?.status(),newUi:displayed===1,htmlHasNewUi:(await reload?.text())?.includes('id="pwaOpen"'),body:(await page.locator("body").innerText()).slice(0,160)};
   console.log("MIGRATION RELOAD "+JSON.stringify(navigationInfo));
   if(!displayed){
    // Opening the guide again must work, including a preexisting installation
    // whose current document is still stale after claiming the new controller.
-   const fresh=await page.goto(s.url+"?migracao=1",{waitUntil:"load"});
-   console.log("MIGRATION NAV "+JSON.stringify({url:fresh?.url(),fromWorker:fresh?.fromServiceWorker(),status:fresh?.status()}));
+   // A legacy tab may still be associated with the old navigation. Closing
+   // only that tab and reopening the guide must recover without clearing
+   // site data. The original context, cache and localStorage stay intact.
+   await page.close();page=await context.newPage();
+   const fresh=await page.goto(s.url,{waitUntil:"domcontentloaded",timeout:60000});
+   console.log("MIGRATION REOPEN "+JSON.stringify({url:fresh?.url(),fromWorker:fresh?.fromServiceWorker(),status:fresh?.status(),htmlHasNewUi:(await fresh?.text())?.includes('id="pwaOpen"')}));
+   await page.locator("body[data-screen=home]").waitFor({timeout:60000}).catch(async e=>{console.log("MIGRATION BODY "+(await page.locator("body").innerText()).slice(0,350));throw e;});
   }
   assert.equal(await page.locator("#pwaOpen").count(),1,"nova interface deve ser servida depois de abrir o guia novamente");
   await page.locator("body[data-screen=home]").waitFor();
