@@ -45,3 +45,6 @@ O aviso persistente foi observado anteriormente em produção; a causa exata naq
 | Média | Rever 356 fichas sem ponto e precisão das demais por fontes documentadas, sem estimar posição. | Etapa de dados, fora desta estabilização. |
 
 Não houve fusão de empresas, nova pesquisa comercial, reescrita de histórico ou deploy executado por esta etapa.
+
+## Observação de CI
+A primeira execução de performance passou no laboratório, offline e atualização em duas abas, mas a prova monolítica leu o cache ainda vazio durante instalação. O teste foi endurecido para aguardar explicitamente o booleano avaliado, controlador ativado, ausência do cache anterior e contagem completa do núcleo; não reduz os critérios de aceitação.

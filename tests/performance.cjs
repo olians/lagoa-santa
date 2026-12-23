@@ -111,6 +111,17 @@ async function updateTabs(browser){
   console.log("UPDATE TABS OK · duas abas atualizadas após adiamento, pesquisas preservadas, favorito e formulário intactos, versão nova offline.");
  }finally{await context.close();s.server.close();fs.rmSync(temp,{recursive:true,force:true});}
 }
+// page.waitForFunction may resolve an async predicate's Promise before
+// its boolean value. Poll evaluated booleans explicitly across navigation.
+async function pollPage(page,predicate,arg,label,timeout=90000){
+ const deadline=Date.now()+timeout;
+ while(Date.now()<deadline){
+  try{if(await page.evaluate(predicate,arg)===true)return;}
+  catch(error){if(!/Execution context was destroyed|Cannot find context|Inspected target navigated/.test(error.message))throw error;}
+  await new Promise(resolve=>setTimeout(resolve,250));
+ }
+ throw new Error("Tempo excedido: "+label);
+}
 async function migrate(browser){
  if(!baseline)return;
  let activeRoot=baseline;
@@ -118,7 +129,7 @@ async function migrate(browser){
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"allow",reducedMotion:"reduce"});
  try{
   let page=await context.newPage();await page.goto(s.url);await page.locator("body[data-screen=home]").waitFor();
-  await page.waitForFunction(async()=>{const reg=await navigator.serviceWorker.getRegistration();const c=navigator.serviceWorker.controller;return c&&c===reg?.active&&c.state==="activated";},undefined,{timeout:90000});
+  await pollPage(page,async()=>{const reg=await navigator.serviceWorker.getRegistration();const c=navigator.serviceWorker.controller;return !!c&&c===reg?.active&&c.state==="activated";},undefined,"controlador monolítico ativo");
   const legacy=await page.evaluate(async()=>{const keys=await caches.keys();return keys.find(k=>k.includes("interface-20261222-v6"));});assert(legacy,"cache legado deve existir");
   // Store a real ID before updating, then wait for the new controller to
   // claim the existing client, not merely for the old cache to disappear.
@@ -126,11 +137,15 @@ async function migrate(browser){
   await page.evaluate(id=>{localStorage.setItem("lsfav",JSON.stringify([id]));window.legacyController=navigator.serviceWorker.controller;},favorite);
   activeRoot=ROOT;
   await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update();});
-  await page.waitForFunction(async old=>{
+  const release=JSON.parse(fs.readFileSync(path.join(ROOT,"release.js"),"utf8").split("self.LS_RELEASE=")[1].trim().replace(/;$/,""));
+  await pollPage(page,async ({old,version,coreCount})=>{
    const keys=await caches.keys(),reg=await navigator.serviceWorker.getRegistration();
    const controller=navigator.serviceWorker.controller;
-   return controller&&controller!==window.legacyController&&controller===reg.active&&controller.state==="activated"&&!keys.includes(old)&&keys.some(k=>k.startsWith("ls360-v2-")&&k.includes("-core-"));
-  },legacy,{timeout:90000});
+   const key=keys.find(k=>k.startsWith("ls360-v2-")&&k.endsWith("-core-"+version));
+   if(!controller||controller===window.legacyController||controller!==reg?.active||controller.state!=="activated"||keys.includes(old)||!key)return false;
+   const cache=await caches.open(key);
+   return (await cache.keys()).length===coreCount;
+  },{old:legacy,version:release.version,coreCount:Object.keys(release.core).length},"núcleo íntegro, cache legado retirado e controlador novo ativado");
   // Verify the exact new shell, then the real navigation response. The old
   // tab may still be displaying a legacy document while the controller changes.
   const cachedNew=await page.evaluate(async()=>{
