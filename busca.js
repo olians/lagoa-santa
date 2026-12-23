@@ -19,7 +19,11 @@
     beauty:["beleza estetica","beleza|estetica e cosmeticos|unhas|salao"],
     cake:["bolo bolos confeitaria confeitarias doceria docerias","confeit|doceria"],
     coffee:["cafe cafes cafeteria cafeterias","cafeteria"],
-    market:["mercado mercados supermercado supermercados mercearia mercearias super","mercado e mercearia"],
+    market:["mercado mercados supermercado supermercados mercearia mercearias super mercadinho mercadinhos atacarejo","^mercado e mercearia$"],
+    hospital:["hospital hospitais prontoatendimento prontosocorro","^hospital(?: geral| e pronto atendimento)?$"],
+    vetHospital:["hospitalveterinario","^hospital veterinario$"],
+    medicalSupplies:["produtoshospitalares materialhospitalar equipamentoshospitalares","produtos medico hospitalares"],
+    clinic:["clinica clinicas consultorio consultorios atendimentomedico","atendimento em saude"],
     pizza:["pizza pizzas pizzaria pizzarias","pizzaria"],
     ice:["sorvete sorvetes sorveteria sorveterias","sorveteria"],
     garage:["oficina oficinas mecanico mecanicos mecanica","oficina e manutencao"],
@@ -43,7 +47,12 @@
     hardware:["ferragem ferragens ferramentas","ferramentas"],
     cell:["celular celulares smartphone smartphones","celulares|eletronicos"],
     repair:["borracharia borracheiro borracheiros","borracharia"],
-    lawyer:["advogado advogada advogados advocacia","advocacia"]
+    lawyer:["advogado advogada advogados advocacia","advocacia"],
+    butcher:["acougue acougues carne carnes","^acougue$"],
+    optical:["otica oticas optica opticas oculos lentes","^otica$"],
+    laundry:["lavanderia lavanderias lavarroupa","^lavanderia$"],
+    accounting:["contador contadora contabilidade contabil","^contabilidade$"],
+    sushi:["sushi sushis sashimi comidajaponesa","^culinaria japonesa$"]
   };
   const aliases=new Map();
   for(const [key,[a]] of Object.entries(concepts))for(const w of a.split(" "))aliases.set(w,key);
@@ -94,6 +103,15 @@
     [/\b(?:com criancas?|para criancas?|espaco kids|area kids|brinquedoteca|com a familia|para a familia|familiar)\b/g,"family"]
   ];
   const replacements=[
+    [/\b(?:hospital|hospitais) veterinari[oa]s?\b/g,"hospitalveterinario"],
+    [/\bclinica veterinari[oa]s?\b/g,"veterinario"],
+    [/\bclinica odontologic[oa]s?\b/g,"odontologia"],
+    [/\batendimento medico\b/g,"atendimentomedico"],
+    [/\b(?:pronto socorro|pronto atendimento|upa)\b/g,"prontoatendimento"],
+    [/\b(?:produtos|materiais|material|equipamentos) (?:medico )?hospitalares?\b/g,"produtoshospitalares"],
+    [/\bmercado pet\b/g,"petshop"],
+    [/\bcomida japonesa\b/g,"comidajaponesa"],
+    [/\blavar roupas?\b/g,"lavarroupa"],
     [/\b(?:lojas? (?:de )?|depositos? (?:de )?)?(?:materiais|material) (?:de )?construcao\b/g,"materiaisconstrucao"],
     [/\b(?:agua mineral|galao (?:de )?agua|agua (?:de )?20\s*(?:litros|l)|distribuidora (?:de )?agua)\b/g,"aguamineral"],
     [/\b(?:pet shops?)\b/g,"petshop"],
@@ -102,18 +120,24 @@
     [/\bself service\b/g,"selfservice"],[/\b(?:x burger|x burguer)\b/g,"xburger"]
   ];
   function confirmed(d,k,now){return Q.state(d,k,now).estado==="confirmado"}
-  function phone(d){return /^\+55\d{10,11}$/.test(d.telefone||"")?d.telefone:""}
+  function phone(d,now=new Date()){
+    if(typeof d.telefone!=="string"||!/^\+55[0-9]{10,11}$/.test(d.telefone))return "";
+    // Legacy catalogue contacts remain available as unverified. An explicit
+    // conflict or expired evidence must not produce a one-tap call.
+    if(d.evidencias?.telefone&&Q.state(d,"telefone",now).estado!=="confirmado")return "";
+    return d.telefone;
+  }
   function whatsapp(d,now){return confirmed(d,"whatsapp",now)&&/^\+55\d{10,11}$/.test(d.whatsapp||"")?d.whatsapp:""}
   function geographic(d,pos){
-    if(!pos||!Number.isFinite(d.latitude)||!Number.isFinite(d.longitude))return Infinity;
+    if(!Array.isArray(pos)||pos.length!==2||!Q.validPoint({latitude:pos[0],longitude:pos[1]})||!Q.validPoint(d))return Infinity;
     const rad=Math.PI/180,lat=pos[0]*rad,other=d.latitude*rad;
     const a=Math.sin((other-lat)/2)**2+Math.cos(lat)*Math.cos(other)*Math.sin((d.longitude-pos[1])*rad/2)**2;
-    return 6371*2*Math.asin(Math.min(1,Math.sqrt(a)));
+    return 6371*2*Math.asin(Math.min(1,Math.sqrt(Math.max(0,a))));
   }
   function is24(d,now){
     if(!confirmed(d,"horario_semana",now))return null;
     const days=d.horario_semana?.dias;
-    if(!Array.isArray(days)||days.length!==7||days.some(x=>!Array.isArray(x)))return null;
+    if(!Array.isArray(days)||days.length!==7||days.some(x=>!Array.isArray(x)||x.some(v=>!Array.isArray(v)||v.length!==2||typeof v[0]!=="string"||typeof v[1]!=="string")))return null;
     return days.every(x=>x.length>0&&x[0][0]==="00:00"&&x.at(-1)[1]==="24:00"&&x.every((v,i)=>i===0||x[i-1][1]===v[0]));
   }
   function hoursAt(d,now){
@@ -133,13 +157,13 @@
   const unknown={hours24:"24 h não confirmadas",open:"Horário atual não confirmado",delivery:"Delivery a confirmar",domicilio:"Atendimento domiciliar a confirmar",whatsapp:"WhatsApp não confirmado",family:"Estrutura para crianças a confirmar"};
   const negative={hours24:"Horário habitual não é 24 h",open:"Fora do horário habitual",delivery:"Delivery não oferecido segundo a fonte",domicilio:"Domicílio não oferecido segundo a fonte",whatsapp:"WhatsApp não informado pela fonte",family:"Estrutura infantil não oferecida segundo a fonte"};
   const suggestions=[
-    "Farmácia","Farmácia 24 horas","Restaurante","Restaurante aberto agora","Pizza","Pizza que entrega","Veterinário perto de mim","Loja de material de construção","Lugar para almoçar com crianças","Encanador","Eletricista","Padaria","Mercado","Posto de combustível","Hamburgueria","Pet shop","Gás","Água mineral","Marmitex","Sorveteria","Cafeteria","Salão de beleza","Barbearia","Mecânico","Dentista","Hotel","Pousada"
+    "Farmácia","Farmácia 24 horas","Hospital","Clínica","Mercado no Centro","Restaurante","Restaurante aberto agora","Pizza","Pizza que entrega","Veterinário perto de mim","Loja de material de construção","Lugar para almoçar com crianças","Encanador","Eletricista","Padaria","Mercado","Posto de combustível","Hamburgueria","Pet shop","Gás","Água mineral","Marmitex","Sorveteria","Cafeteria","Salão de beleza","Barbearia","Mecânico","Dentista","Hotel","Pousada"
   ];
   function create(records){
     const classificationRules=Object.entries(concepts).map(([key,[,pattern]])=>[key,new RegExp(pattern)]);
     const items=records.filter(d=>d&&!d.oculto&&d.id&&d.nome).map(d=>{
       const name=norm(d.nome),sub=norm(d.subcategoria),cat=norm(d.categoria),hood=norm(d.bairro),address=norm(d.endereco);
-      const specific=norm([d.produtos,d.servicos,d.palavras_chave].filter(Boolean).join(" "));
+      const specific=norm([d.produtos,d.servicos,d.palavras_chave].filter(Boolean).join(" ")),services=norm(d.servicos);
       const desc=norm(d.descricao);
       const sets=[name,sub,cat,specific,hood,address,desc].map(s=>new Set(tokens(s)));
       const keys=new Set();
@@ -149,14 +173,14 @@
       for(const t of tokens(name+" "+specific))if(aliases.has(t))keys.add(aliases.get(t));
       // Avoid name-based misleading "pães" or generic food / pet matches.
       if(!/padaria|panific/.test(sub+" "+name))keys.delete("bread");
-      return {d,name,sub,cat,hood,address,specific,desc,sets,keys};
+      return {d,name,sub,cat,hood,address,specific,services,desc,sets,keys};
     });
     const neighborhoods=[...new Set(items.map(x=>x.d.bairro).filter(Boolean))].map(v=>({label:v,n:norm(v)})).sort((a,b)=>b.n.length-a.n.length||cmp(a.label,b.label));
     const vocabulary=[...new Set(items.flatMap(x=>[...x.sets[0],...x.sets[1],...x.sets[3]]))];
     const names=new Set(items.map(x=>x.name)),parseCache=new Map();
-    function parse(raw){return memo(parseCache,String(raw??""),()=>parseRaw(raw),32);}
+    function parse(raw){const bounded=String(raw??"").slice(0,512);return memo(parseCache,bounded,()=>parseRaw(bounded),32);}
     function parseRaw(raw){
-      const original=norm(raw),flags=new Set();
+      const original=norm(String(raw??"").slice(0,512)),flags=new Set();
       let q=original;
       // A business's exact name is never broken into modifiers or location.
       const exact=names.has(original);
@@ -168,7 +192,11 @@
       let hood=null;
       if(!exact){
         const padded=" "+q+" ";
-        hood=neighborhoods.find(x=>padded.includes(" "+x.n+" "));
+        // "centro de estética/saúde" is not a location request. An explicit
+        // bairro marker or a suffix disambiguates the common neighborhood.
+        const matched=neighborhoods.filter(x=>padded.includes(" "+x.n+" "));
+        hood=matched.find(x=>["bairro "+x.n,"no "+x.n,"na "+x.n,"localidade "+x.n].some(v=>padded.includes(" "+v+" ")))||
+          matched.find(x=>x.n!=="centro"||q===x.n||q.endsWith(" "+x.n))||null;
         if(hood){
           q=padded.replace(" "+hood.n+" "," ").trim();
         }else{
@@ -183,8 +211,35 @@
       const w=meaningful(q).map(t=>({t,key:synonym(t)}));
       return {original,raw:String(raw||""),exact,flags,hood,words:w,base:q,phrase:w.map(x=>x.t).join(" ")};
     }
+    // Hard constraints for ambiguous essential/health and service intents.
+    // A category word in a description or another category name is insufficient.
+    function semanticMatch(x,key){
+      switch(key){
+        case "market":return x.cat==="comercio essencial"&&x.sub==="mercado e mercearia";
+        case "hospital":return x.cat==="saude e bem estar"&&(/^hospital(?: geral| e pronto atendimento)?$/.test(x.sub)||
+          x.sub==="atendimento em saude"&&/\bhospital\b/.test(x.name)&&!/\b(veterinario|produtos|equipamentos|materiais|fornecedor)\b/.test(x.name));
+        case "vetHospital":return x.cat==="mercado pet"&&/veterinaria|hospital veterinario/.test(x.sub)&&/\bhospital\b/.test(x.name);
+        case "medicalSupplies":return x.sub==="produtos medico hospitalares";
+        case "clinic":return x.cat==="saude e bem estar"&&x.sub==="atendimento em saude";
+        case "pill":return x.sub==="farmacia e drogaria";
+        case "optical":return x.sub==="otica";
+        case "laundry":return x.sub==="lavanderia";
+        case "accounting":return x.sub==="contabilidade";
+        case "butcher":return x.sub==="acougue";
+        case "pizza":return (!x.cat||x.cat==="alimentacao")&&(x.sub==="pizzaria"||/\b(?:pizza|pizzaria|pizzas|pizzarias)\b/.test(x.name+" "+x.services+" "+x.specific));
+        case "food":return (!x.cat||x.cat==="alimentacao")&&(x.sub==="restaurante"||/\b(?:restaurante|restaurantes|almoco|self service|buffet|ristorante|cantina)\b/.test(x.name+" "+x.services+" "+x.specific));
+        case "vet":return x.cat==="mercado pet"&&/veterinaria|hospital veterinario/.test(x.sub);
+        case "plumber":return !/materiais de construcao|ferramentas|varejo|gas e agua/.test(x.sub)&&
+          (/encanador|servicos hidraulicos|instalacoes hidraulicas/.test(x.sub)||
+           /construcao|servicos profissionais|outros servicos/.test(x.cat)&&(/\bencanador\b/.test(x.name)||/encanador|hidraulica|hidraulico/.test(x.services)));
+        case "electrician":return !/materiais de construcao|ferramentas|varejo/.test(x.sub)&&
+          (/eletricista/.test(x.sub)||/construcao|servicos profissionais|outros servicos/.test(x.cat)&&(/\beletricista\b/.test(x.name)||/eletricista|instalacoes eletricas/.test(x.services)));
+        default:return null;
+      }
+    }
     function tokenScore(x,{t,key},allowFuzzy){
       const [name,sub,cat,specific,hood,address,desc]=x.sets;
+      const semantic=semanticMatch(x,key);if(semantic===false)return 0;if(semantic===true)return sub.has(t)?30:25;
       if(name.has(t))return 32;
       if(sub.has(t))return 27;
       if(specific.has(t))return 23;
@@ -226,6 +281,9 @@
     function related(x,p){
       // Deliberately narrow fallbacks; never advertise unlisted service providers.
       const keys=p.words.map(w=>w.key);
+      // Fallback only for a single service intention; unrelated extra terms
+      // must not return arbitrary stores.
+      if(!keys.length||keys.some(k=>!k||k!==keys[0]))return false;
       if(keys.includes("plumber")||keys.includes("electrician"))return /materiais de construcao|ferramentas/.test(x.sub);
       if(keys.includes("marmita"))return /restaurante|gastronomia/.test(x.sub);
       if(keys.includes("cake"))return /padaria/.test(x.sub);

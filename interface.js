@@ -9,10 +9,11 @@
   const missing="Não informado";
   const fieldValue=(record,key)=>record[key]||missing;
   const publicRecords=records=>records.filter(r=>r&&!r.oculto);
-  function options(records,key,{category="",query="",selected=""}={}){
+  function options(records,key,{category="",subcategory="",query="",selected=""}={}){
     const q=norm(query),map=new Map();
     for(const r of publicRecords(records)){
-      if(key==="subcategoria"&&category&&fieldValue(r,"categoria")!==category)continue;
+      if(key!=="categoria"&&category&&fieldValue(r,"categoria")!==category)continue;
+      if(key==="bairro"&&subcategory&&fieldValue(r,"subcategoria")!==subcategory)continue;
       const value=fieldValue(r,key);
       if(q&&!norm(value).includes(q)&&value!==selected)continue;
       map.set(value,(map.get(value)||0)+1);

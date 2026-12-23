@@ -3,6 +3,7 @@
 import argparse, collections, hashlib, html, json, posixpath, re, sys, unicodedata
 from pathlib import Path
 from urllib.parse import quote, urlencode, urlsplit
+from qualidade import field_state, as_of_today, parse_date
 ROOT=Path(__file__).resolve().parents[1]
 BASE="https://olians.github.io/lagoa-santa/"
 CSP_STATIC="default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'self'"
@@ -18,13 +19,12 @@ def safe_url(v):
     except ValueError:return ""
 def slug(s):return re.sub(r"[^a-z0-9]+","-",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower()).strip("-")
 def sortname(d):return (slug(d.get("nome","")),d["id"])
-def confirmed(d,k):
-    e=d.get("evidencias",{}).get(k,{})
-    return bool(e.get("estado")=="confirmado" and safe_url(e.get("fonte")) and e.get("consultado_em") and d.get(k))
+def confirmed(d,k,as_of=None):
+    return field_state(d,k,as_of)=='confirmado' and bool(d.get(k))
 def business_path(d):return "guia/locais/"+quote(str(d["id"]),safe="-_")+".html"
-def eligible(d):
+def eligible(d,as_of=None):
     return (not d.get("oculto") and not d.get("revisar_funcionamento") and not d.get("revisar_unidade")
-      and confirmed(d,"endereco") and (d.get("presencial") is True or confirmed(d,"website"))
+      and confirmed(d,"endereco",as_of) and (d.get("presencial") is True or confirmed(d,"website",as_of))
       and (re.fullmatch(r"[A-Za-z0-9_-]+",d["id"]) is not None))
 def href(page,target):
     # All links are relative to the project, so GitHub Pages subdirectories and local preview work.
@@ -53,10 +53,11 @@ def groups(records,key,min_count):
     for d in records:
         if d.get(key):g[d[key]].append(d)
     return {k:sorted(v,key=sortname) for k,v in sorted(g.items(),key=lambda x:slug(x[0])) if len(v)>=min_count}
-def generate(records):
+def generate(records,as_of=None):
+    as_of=as_of or as_of_today()
     visible=[d for d in records if not d.get("oculto")]
     cats=groups(visible,"categoria",5);bairros=groups(visible,"bairro",8)
-    businesses={d["id"]:d for d in visible if eligible(d)}
+    businesses={d["id"]:d for d in visible if eligible(d,as_of)}
     pages={};page="guia/index.html"
     categories={k:"guia/categorias/"+slug(k)+".html" for k in cats}
     neighborhoods={k:"guia/bairros/"+slug(k)+".html" for k in bairros}
@@ -77,15 +78,15 @@ def generate(records):
             pages[page]=template(page,title,f"Consulte {len(records)} fichas de {name} no guia independente de Lagoa Santa, MG. Confira categoria, bairro e acesso aos contatos.",body)
     for d in businesses.values():
         page=business_path(d);name=d["nome"];title=f"{name} · {d.get('bairro') or 'Lagoa Santa'}"
-        address=d["endereco"]+(", "+str(d["numero"]) if confirmed(d,"numero") else "")
+        address=d["endereco"]+(", "+str(d["numero"]) if confirmed(d,"numero",as_of) else "")
         date=d["evidencias"]["endereco"]["consultado_em"]
         description=f"{name}: {d.get('subcategoria') or d.get('categoria') or 'estabelecimento'} em Lagoa Santa, MG. Endereço consultado em fonte pública; confira a ficha no guia."
         structured={"@type":"LocalBusiness","@id":BASE+page+"#empresa","name":name,"url":BASE+page,"address":{"@type":"PostalAddress","streetAddress":address,"addressLocality":"Lagoa Santa","addressRegion":"MG","addressCountry":"BR"}}
-        if confirmed(d,"cep"):structured["address"]["postalCode"]=d["cep"]
+        if confirmed(d,"cep",as_of):structured["address"]["postalCode"]=d["cep"]
         body=f'<p class="eyebrow">{esc(d.get("subcategoria") or d.get("categoria"))}</p><h1>{esc(name)}</h1><p>{esc(d.get("categoria"))} em Lagoa Santa, MG.</p><dl><dt>Endereço cadastrado</dt><dd>{esc(address)}<small>Consultado em {esc(date)} · <a href="{esc(safe_url(d["evidencias"]["endereco"]["fonte"]))}" rel="noopener noreferrer">Fonte pública</a></small></dd><dt>Bairro de referência</dt><dd>{esc(d.get("bairro") or "Não informado")}</dd>'
-        if confirmed(d,"telefone") and re.fullmatch(r"\+55\d{10,11}",d["telefone"]):
+        if confirmed(d,"telefone",as_of) and re.fullmatch(r"\+55\d{10,11}",d["telefone"]):
             structured["telephone"]=d["telefone"];body+=f'<dt>Telefone consultado</dt><dd><a href="tel:{esc(d["telefone"])}">{esc(d["telefone"])}</a></dd>'
-        if confirmed(d,"website") and safe_url(d["website"]):
+        if confirmed(d,"website",as_of) and safe_url(d["website"]):
             body+=f'<dt>Site cadastrado</dt><dd><a href="{esc(d["website"])}" rel="noopener noreferrer">Visitar site</a></dd>'
         body+="</dl><p>O endereço consultado não significa confirmação de funcionamento ou certificação. Horários, serviços, contatos e disponibilidade podem mudar.</p>"
         body+=f'<p class="cta">{a(page,deep(d),"Abrir ficha completa, mapa e contatos")}</p>'
@@ -94,11 +95,12 @@ def generate(records):
     return pages,{"categorias":len(cats),"bairros":len(bairros),"fichas":len(businesses),"visiveis":len(visible)},visible
 def blob(content):return hashlib.sha1(b"blob "+str(len(content)).encode()+b"\x00"+content).hexdigest()
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument("--check",action="store_true");parser.add_argument("--inventory",type=Path,help="Inventário de blobs apenas para snapshot local incompleto");args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument("--check",action="store_true");parser.add_argument("--as-of",type=parse_date,help="Data civil de referência para auditoria reproduzível (AAAA-MM-DD)");parser.add_argument("--inventory",type=Path,help="Inventário de blobs apenas para snapshot local incompleto");args=parser.parse_args()
+    if args.as_of is None and "--as-of" in sys.argv:parser.error("Data inválida: use AAAA-MM-DD")
     if args.check and args.inventory:parser.error("--check exige checkout completo")
     inventory={p:(h,n) for p,h,n in json.loads(args.inventory.read_text())} if args.inventory else {}
     records=json.loads((ROOT/"empresas.min.json").read_text())
-    pages,counts,visible=generate(records)
+    pages,counts,visible=generate(records,args.as_of)
     originals=dict(pages)
     urls=[BASE,BASE+"termos.html",BASE+"privacidade.html"]+[BASE+p.replace("guia/index.html","guia/") for p in sorted(pages)]
     pages["sitemap.xml"]='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f"  <url><loc>{esc(u)}</loc></url>\n" for u in urls)+"</urlset>\n"

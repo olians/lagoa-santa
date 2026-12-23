@@ -150,7 +150,7 @@ $("options").innerHTML=selectField("categoria")+selectField("subcategoria")+
  '<details class="advanced"><summary>Mais filtros</summary>'+selectField("confiabilidade")+selectField("situacao")+["presencial","online","aberto"].map(checkField).join("")+'</details>';
 
 const verifiedFilters = new Set(["delivery","domicilio","whatsapp"]);
-const fieldAvailable=(d,k,now=new Date())=>verifiedFilters.has(k)?LagoaBusca.status(d,k,now)===true:!!d[k];
+const fieldAvailable=(d,k,now=new Date())=>verifiedFilters.has(k)?LagoaBusca.status(d,k,now)===true:k==="latitude"?LagoaInterface.validPoint(d):!!d[k];
 const available=k=>data.filter(d=>fieldAvailable(d,k)).length;
 for(const k of checks){
   const n=available(k);
@@ -158,7 +158,7 @@ for(const k of checks){
   else $(k).parentElement.append(" ("+n+")");
 }
 $("situacao").parentElement.hidden=true;
-$("options").insertAdjacentHTML("afterend","<p>As contagens indicam fichas cadastradas na categoria. Serviços sem evidência não são tratados como confirmados. O raio considera apenas pontos mapeados.</p>");
+$("options").insertAdjacentHTML("afterend","<p>As contagens de bairros consideram a categoria e a subcategoria selecionadas; não incluem outros filtros. Serviços sem evidência não são tratados como confirmados. O raio considera apenas pontos mapeados.</p>");
 let lastPosition=null,distances=new Map();
 const dist=d=>{if(lastPosition!==pos){lastPosition=pos;distances.clear();}if(!distances.has(d.id))distances.set(d.id,LagoaBusca.geographic(d,pos));return distances.get(d.id);};
 const addr = (d) =>
@@ -247,7 +247,7 @@ function instagramProfile(raw) {
 }
 function routeFor(d) {
   if(d.endereco&&d.numero) return {url:"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(addr(d)+", Lagoa Santa MG"),approx:CatalogoQualidade.state(d,"endereco").estado!=="confirmado"||CatalogoQualidade.state(d,"numero").estado!=="confirmado"};
-  if(Number.isFinite(d.latitude)&&Number.isFinite(d.longitude)) return {url:"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(d.latitude+","+d.longitude),approx:true};
+  if(LagoaInterface.validPoint(d)) return {url:"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(d.latitude+","+d.longitude),approx:isApprox(d)};
   return null;
 }
 function hoursSummary(d){
@@ -299,7 +299,7 @@ function capa(d) {
 }
 function item(d, meta=null) {
   const [k, color] = symbol(d);
-  return '<button class="item '+(sel===d.id?"selected":"")+'" data-id="'+esc(d.id)+'"'+(sel===d.id?' aria-current="true"':"")+'><i style="--pin:'+color+'">'+icon(k)+capa(d)+'</i><span class="item-copy"><b>'+esc(d.nome)+digitalPresenceBadge(d)+'</b><small class="item-category">'+esc(d.subcategoria||d.categoria||"Categoria não informada")+distance(d)+'</small>'+reviewNote(d)+'<small class="address">'+(d.latitude?icon("pin"):"")+locationSummary(d)+(d.endereco&&CatalogoQualidade.state(d,"endereco").estado!=="confirmado"?" · a confirmar":"")+'</small>'+hoursSummary(d)+
+  return '<button class="item '+(sel===d.id?"selected":"")+'" data-id="'+esc(d.id)+'"'+(sel===d.id?' aria-current="true"':"")+'><i style="--pin:'+color+'">'+icon(k)+capa(d)+'</i><span class="item-copy"><b>'+esc(d.nome)+digitalPresenceBadge(d)+'</b><small class="item-category">'+esc(d.subcategoria||d.categoria||"Categoria não informada")+distance(d)+'</small>'+reviewNote(d)+'<small class="address">'+(LagoaInterface.validPoint(d)?icon("pin"):"")+locationSummary(d)+(d.endereco&&CatalogoQualidade.state(d,"endereco").estado!=="confirmado"?" · a confirmar":"")+'</small>'+hoursSummary(d)+
     (meta?.notes?.length?'<small class="intent-note">'+meta.notes.map(esc).join(" · ")+'</small>':"")+
     '</span>'+icon("chevron")+'</button>';
 }
@@ -530,7 +530,7 @@ function search(reframe = true, preview=false) {
   renderSurface();
   $("hint").textContent="Busque para ver os locais no mapa";
   if(chosen){
-    const n=res.filter(d=>Number.isFinite(d.latitude)&&Number.isFinite(d.longitude)).length;
+    const n=res.filter(LagoaInterface.validPoint).length;
     const alternatives=res.length-output.exactCount,flags=parsed.flags;
     const constrained=parsed.hood||[...flags].some(f=>f!=="near");
     $("count").innerHTML="<b>"+(only?"Salvos · ":"")+res.length+(res.length===1?" opção":" opções")+"</b><span>"+(n?n+" no mapa":"Sem ponto no mapa")+"</span>";
@@ -591,10 +591,12 @@ function list() {
     const filtered=combo.some(k=>$(k).value)||checks.some(k=>$(k).checked)||+$("km").value;
     const suggested=searchEngine.suggest($("q").value,[],3);
     const fallback=suggested.length?suggested:["Farmácia","Restaurante","Mercado"];
+    const hospital=!only&&currentSearch?.intent?.words.some(w=>w.key==="hospital");
     html='<div class="empty">'+icon(only?"heart":"search")+'<h2>'+(only&&!fav.size?"Seus salvos aparecem aqui":"Não encontramos correspondências")+'</h2><p>'+
       (only&&!fav.size?"Toque em Salvar no cartão de um estabelecimento para encontrá-lo depois.":filtered?"Os filtros selecionados podem excluir opções úteis. Altere somente os filtros para manter a pesquisa.":"Verifique a escrita, tente um serviço mais geral ou escolha um bairro.")+'</p>'+
+      (hospital?'<p>O catálogo não encontrou um hospital compatível. Clínicas e fornecedores não são hospitais. <a href="https://www.lagoasanta.mg.gov.br/contatos/149-hospital-dr-lindouro-avelar-santa-casa" target="_blank" rel="noopener noreferrer">Consultar referência oficial da Prefeitura</a>.</p>':"")+
       (filtered?'<button class="solid" id="relaxFilters">Remover filtros, manter busca</button>':"")+
-      (only?"":'<div class="empty-options"><small>'+(suggested.length?"Experimente":"Buscas úteis")+'</small>'+fallback.map(v=>'<button data-query="'+esc(v)+'">'+esc(v)+'</button>').join("")+'</div>')+
+      (only||hospital?"":'<div class="empty-options"><small>'+(suggested.length?"Experimente":"Buscas úteis")+'</small>'+fallback.map(v=>'<button data-query="'+esc(v)+'">'+esc(v)+'</button>').join("")+'</div>')+
       '<button id="clean">Explorar categorias</button></div>';
   }
   if(renderedListHTML!==html){$("list").innerHTML=html;renderedListHTML=html;} $("list").scrollTop=before;updateSelection();
@@ -750,7 +752,7 @@ const seen = new Set();
 function surprise() {
   let choices = data.filter(
     (d) =>
-      d.latitude &&
+      LagoaInterface.validPoint(d) &&
       d.confiabilidade === "Média" &&
       d.telefone &&
       !seen.has(d.id),
@@ -790,13 +792,14 @@ function fieldDetails(d) {
   };
   return Object.entries(fields).map(([field,label]) => {
     const e=CatalogoQualidade.state(d,field);
-    const value=field==="horario_semana" ? d.horario : field==="coordenadas" ? d.precisao :
+    const value=field==="horario_semana" ? d.horario : field==="coordenadas" ? (LagoaInterface.validPoint(d)?d.precisao:"Sem ponto cadastrado") :
       /^(telefone|whatsapp)$/.test(field) ? formatPhone(d[field]) :
-      ["delivery","domicilio","presencial"].includes(field) ? (d[field]===true?"Indicado no cadastro":"") : d[field];
+      ["delivery","domicilio","presencial"].includes(field) ? (d[field]===true?"Indicado no cadastro":d[field]===false?"Não oferecido segundo o cadastro":"") : d[field];
     const source=safeUrl(e.fonte);
     return '<dt>'+esc(label)+'</dt><dd>'+ (value?esc(value)+' · ':'')+
       '<small class="field-state">'+esc(e.label)+'</small>'+
-      (e.consultado_em?' · '+esc(e.consultado_em.split("-").reverse().join("/")):'')+
+      (typeof e.consultado_em==="string"?' · Consulta: '+esc(e.consultado_em.split("-").reverse().join("/")):'')+
+      (e.revisar_em?' · Revisar até '+esc(e.revisar_em.split("-").reverse().join("/")):'')+
       (source?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(source)+'">Fonte</a>':'')+
       (e.nota?'<small>'+esc(e.nota)+'</small>':'')+'</dd>';
   }).join("");
@@ -834,7 +837,7 @@ function card(d) {
       '<button id="save" aria-pressed="'+fav.has(d.id)+'">'+(fav.has(d.id)?"♥ Salvo":"♡ Salvar")+'</button></div>'+
       (phone?'<small>Telefone cadastrado: '+esc(formatPhone(phone))+' · '+esc(CatalogoQualidade.state(d,"telefone").label)+'</small>':"")+
       (d.whatsapp&&!wa?'<small>WhatsApp cadastrado sem evidência atual suficiente; veja os dados abaixo.</small>':"")+
-      (!phone&&!wa?'<small>Nenhuma ligação ou WhatsApp confirmado disponível para ação rápida.</small>':"")+
+      (!phone&&!wa?'<small>Nenhuma ligação ou WhatsApp disponível para ação rápida; veja a evidência nos dados da ficha.</small>':"")+
       '</div><div class="row wrap secondary-actions">'+
       action(instagramProfile(d.instagram),"Instagram")+action(d.facebook,"Facebook")+action(d.website,"Site")+action(d.email&&"mailto:"+d.email,"E-mail")+
       '<button id="send">Compartilhar</button></div>'+
@@ -864,7 +867,7 @@ function card(d) {
       action(d.capa_fonte, "Fonte da imagem") +
       "</div>" + (d.verificacao ? '<p class="source-date">Dados consultados em ' + esc(d.verificacao.split("-").reverse().join("/")) + '. Confirme diretamente com o estabelecimento.</p>' : '') + '<div class="legal-links"><a href="./termos.html">Termos de uso</a><a href="./privacidade.html">Privacidade</a></div>', 
   );
-  if (d.latitude) {
+  if (LagoaInterface.validPoint(d)) {
     const pinpoint = document.createElement("button");
     pinpoint.className = "action";
     pinpoint.innerHTML = icon("pin") + " Ver no mapa";
@@ -892,12 +895,11 @@ function card(d) {
     );
   const more = data
     .filter(
-      (x) => x.id !== d.id && x.subcategoria === d.subcategoria && x.latitude,
+      (x) => x.id !== d.id && x.subcategoria === d.subcategoria && LagoaInterface.validPoint(x),
     )
     .sort((a, b) =>
-      d.latitude
-        ? Math.hypot(a.latitude - d.latitude, a.longitude - d.longitude) -
-          Math.hypot(b.latitude - d.latitude, b.longitude - d.longitude)
+      LagoaInterface.validPoint(d)
+        ? LagoaBusca.geographic(a,[d.latitude,d.longitude])-LagoaBusca.geographic(b,[d.latitude,d.longitude])
         : 0,
     )
     .slice(0, 3);
@@ -975,6 +977,7 @@ function locate(preferDistance=false) {
   navigator.geolocation.getCurrentPosition(p=>{
     if(request!==locationRequest)return;
     $("near").removeAttribute("aria-busy");
+    if(!LagoaInterface.validPoint(p.coords))return fail();
     pos=[p.coords.latitude,p.coords.longitude];$("near").classList.add("active");
     if(!chosen){sortMode="distance";sortTouched=true;showAll=true;}
     else if(preferDistance&&!searchEngine.parse($("q").value).exact){sortMode="distance";sortTouched=true;}
@@ -1002,13 +1005,17 @@ $("near").onclick=()=>{
 };
 $("locationStatus").onclick=()=>$("near").click();
 $("homeNear").onclick=()=>{if(pos){showAll=true;sortMode="distance";sortTouched=true;search();}else requestLocation(true);};
+function rebuildDependentOptions(subValue=$("subcategoria").value,bairroValue=$("bairro").value){
+  const category=$("categoria").value;
+  const build=(k,options,old)=>{
+    $(k).innerHTML='<option value="">Todos</option>'+options.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(v)+' ('+n+')</option>').join("");
+    if(options.some(([v])=>v===old))$(k).value=old;
+  };
+  build("subcategoria",LagoaInterface.options(data,"subcategoria",{category}),subValue);
+  build("bairro",LagoaInterface.options(data,"bairro",{category,subcategory:$("subcategoria").value,query:$("bairroSearch").value,selected:bairroValue}),bairroValue);
+}
 function updateFilterChoices(){
-  for(const k of ["subcategoria","bairro"]){
-    const old=$(k).value,category=k==="subcategoria"?$("categoria").value:"";
-    const entries=LagoaInterface.options(data,k,{category,query:k==="bairro"?$("bairroSearch").value:"",selected:k==="bairro"?old:""});
-    $(k).innerHTML='<option value="">Todos</option>'+entries.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(v)+' ('+n+')</option>').join("");
-    if(entries.some(([v])=>v===old))$(k).value=old;
-  }
+  rebuildDependentOptions();
   const n=search(false,true);
   $("apply").textContent=$("km").value&&!pos?"Usar localização":n===1?"Ver 1 resultado":"Ver "+n+" resultados";
 }
@@ -1025,8 +1032,10 @@ $("options").onchange=updateFilterChoices;
 $("bairroSearch").oninput=updateFilterChoices;
 $("filters").onclose=()=>{
   if($("filters").returnValue!=="apply"&&previous){
-    $("bairroSearch").value="";$("categoria").value=previous.find(([k])=>k==="categoria")[1];updateFilterChoices();
-    for(const [k,v] of previous){if(checks.includes(k))$(k).checked=v;else $(k).value=v;}
+    $("bairroSearch").value="";
+    const old=Object.fromEntries(previous);
+    for(const [k,v] of previous){if(checks.includes(k))$(k).checked=v;else if(k!=="subcategoria"&&k!=="bairro")$(k).value=v;}
+    rebuildDependentOptions(old.subcategoria,old.bairro);
   }
   previous=null;
 };

@@ -2,20 +2,18 @@
 """Validate the public catalogue; offline checks do not imply link availability."""
 import argparse, collections, datetime, json, math, pathlib, re, sys, unicodedata
 from urllib.parse import urlsplit
+from qualidade import STATES, source_ok, as_of_today, parse_date, field_state
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-STATES = {'confirmado','aproximado','pendente','desatualizado','nao_informado'}
+TEXT_FIELDS = set('nome categoria subcategoria municipio uf precisao endereco numero bairro complemento telefone whatsapp cep email website facebook instagram capa_fonte fontes capa horario area_atendimento capa_tipo cnpj confiabilidade descricao modalidade nota_revisao_catalogo observacoes origem outros_canais palavras_chave produtos razao_social servicos situacao verificacao'.split())
+BOOL_FIELDS = set('delivery domicilio presencial online espaco_infantil revisar_funcionamento revisar_unidade'.split())
+EVIDENCE_FIELDS = TEXT_FIELDS | BOOL_FIELDS | {'coordenadas','horario_semana'}
+PUBLIC_FIELDS = TEXT_FIELDS | BOOL_FIELDS | {'id','oculto','mesclado_em','latitude','longitude','evidencias','horario_semana','alertas_catalogo'}
+ID_PATTERN = re.compile(r'[A-Za-z0-9_-]+')
 CATEGORIES = json.loads((ROOT/'scripts/categorias.json').read_text())
 def norm(s):
     return re.sub(r'[^a-z0-9]+',' ',''.join(c for c in unicodedata.normalize('NFKD',str(s or '').lower()) if not unicodedata.combining(c))).strip()
-def url_ok(s):
-    if not isinstance(s,str):return False
-    try:
-        u=urlsplit(s)
-        return isinstance(s,str) and u.scheme in ('http','https') and bool(u.hostname and '.' in u.hostname) and not u.username and not u.password and not re.search(r'[\s\\\x00-\x1f\x7f]',s) and (u.port is None or 1<=u.port<=65535)
-    except (ValueError,TypeError): return False
-def iso_date(s):
-    try: return datetime.date.fromisoformat(s).isoformat()==s
-    except (ValueError,TypeError): return False
+def url_ok(s): return source_ok(s)
+def iso_date(s): return parse_date(s) is not None
 def intervals_ok(intervals):
     if intervals is None: return True
     if not isinstance(intervals,list): return False
@@ -48,14 +46,29 @@ def audit(data, boundary, exists, baseline=None):
     for x in data:
         if not isinstance(x,dict): error('?','registro não é objeto'); continue
         i=x.get('id')
-        if not isinstance(i,str) or not i.strip() or i in by_id: error(i,'ID duplicado/inválido'); continue
+        if not isinstance(i,str) or not ID_PATTERN.fullmatch(i) or i in by_id: error(i if isinstance(i,str) and ID_PATTERN.fullmatch(i) else '?','ID duplicado/inválido'); continue
         by_id[i]=x
+        if 'oculto' in x and type(x['oculto']) is not bool: error(i,'oculto deve ser booleano'); continue
         if x.get('oculto'):
             counts['ocultos']+=1
             if x['oculto'] is not True or set(x)-{'id','oculto','mesclado_em'}: error(i,'ficha oculta contém dados não permitidos')
             if 'mesclado_em' in x: counts['redirecionamentos']+=1
             continue
         counts['publicos']+=1
+        # Reject malformed types early, before regex, hashing or rendering.
+        # Keep diagnostics field-only: never emit contact values.
+        if set(x)-PUBLIC_FIELDS: error(i,'campo público desconhecido')
+        invalid=False
+        for k in TEXT_FIELDS & x.keys():
+            if k=='whatsapp' and x[k] is False: continue
+            if not isinstance(x[k],str) or not x[k].strip() or re.search(r'[\x00-\x1f\x7f]',x[k]):
+                error(i,'texto inválido '+k); invalid=True
+        for k in BOOL_FIELDS & x.keys():
+            if type(x[k]) is not bool: error(i,'modalidade/indicador não booleano '+k); invalid=True
+        if 'alertas_catalogo' in x and (not isinstance(x['alertas_catalogo'],list) or not all(isinstance(v,str) and v.strip() for v in x['alertas_catalogo'])):
+            error(i,'alertas de catálogo inválidos');invalid=True
+        if invalid: continue
+        if 'verificacao' in x and not iso_date(x['verificacao']): error(i,'data de verificação inválida')
         for k in ('nome','categoria','subcategoria','municipio','uf','precisao'):
             if not isinstance(x.get(k),str) or not x[k].strip(): error(i,'campo obrigatório '+k)
         if x.get('municipio')!='Lagoa Santa' or x.get('uf')!='MG': error(i,'município/UF inválidos')
@@ -63,8 +76,8 @@ def audit(data, boundary, exists, baseline=None):
         for k in ('nome','endereco','numero','bairro','complemento'):
             if k in x and (not isinstance(x[k],str) or x[k]!=x[k].strip() or re.search(r'\s{2,}',x[k])): error(i,'formatação '+k)
         for k in ('telefone','whatsapp'):
-            if k in x and not re.fullmatch(r'\+55\d{10,11}',str(x[k])): error(i,k+' inválido')
-        if 'cep' in x and not re.fullmatch(r'\d{5}-\d{3}',str(x['cep'])): error(i,'CEP inválido')
+            if k in x and not (k=='whatsapp' and x[k] is False) and not re.fullmatch(r'\+55[0-9]{10,11}',x[k]): error(i,k+' inválido')
+        if 'cep' in x and not re.fullmatch(r'[0-9]{5}-[0-9]{3}',str(x['cep'])): error(i,'CEP inválido')
         if 'email' in x and not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',str(x['email'])): error(i,'e-mail inválido')
         for k in ('website','facebook','instagram','capa_fonte'):
             if x.get(k) and not url_ok(x[k]): error(i,'URL inválida '+k)
@@ -83,8 +96,6 @@ def audit(data, boundary, exists, baseline=None):
                 groups['coordenadas'][(lat,lon)].append(i)
         for k in ('endereco','numero','bairro','cep','telefone','whatsapp','website','email','instagram','facebook','horario','horario_semana','delivery','domicilio','presencial'):
             if x.get(k): counts[k]+=1
-        for k in ('delivery','domicilio','presencial'):
-            if k in x and type(x[k]) is not bool: error(i,'modalidade não booleana '+k)
         for k in ('nome','telefone','instagram'):
             v=x.get(k)
             if v: groups[k][norm(v)].append(i)
@@ -101,16 +112,20 @@ def audit(data, boundary, exists, baseline=None):
         if not isinstance(evidence,dict): error(i,'evidências devem ser objeto'); evidence={}
         if evidence: counts['com_evidencias']+=1
         for field,e in evidence.items():
-            if not isinstance(e,dict) or e.get('estado') not in STATES or not url_ok(e.get('fonte','')) or not iso_date(e.get('consultado_em')): error(i,'evidência inválida '+field); continue
+            if field not in EVIDENCE_FIELDS or not isinstance(e,dict) or not isinstance(e.get('estado'),str) or e['estado'] not in STATES or not url_ok(e.get('fonte','')) or not iso_date(e.get('consultado_em')) or set(e)-{'estado','fonte','consultado_em','nota'} or ('nota' in e and not isinstance(e['nota'],str)):
+                error(i,'evidência inválida '+field); continue
             counts['campos_documentados']+=1
             counts['estado_'+e['estado']]+=1
-            if e['estado']=='confirmado' and (field not in x or x[field] is None or x[field]=='') and field!='coordenadas': error(i,'campo confirmado sem valor '+field)
-            if e['estado']=='confirmado' and field=='coordenadas' and (lat is None or lon is None): error(i,'coordenada confirmada ausente')
+            if parse_date(e['consultado_em'])>as_of_today():warn(i,'evidencia_data_futura')
+            if field_state(x,field)=='desatualizado':warn(i,'evidencia_vencida')
+            has_value = (lat is not None and lon is not None) if field=='coordenadas' else (field in x and x[field] is not None and x[field]!='')
+            if e['estado'] in ('confirmado','aproximado') and not has_value: error(i,'evidência afirmativa sem valor '+field)
+            if e['estado']=='nao_informado' and has_value: error(i,'evidência não informada com valor '+field)
         if 'horario_semana' in x:
             h=x['horario_semana']
             if not isinstance(h,dict) or h.get('fuso')!='America/Sao_Paulo' or h.get('feriados') not in ('nao_confirmados','horario_habitual') or not isinstance(h.get('dias'),list) or len(h['dias'])!=7 or not all(intervals_ok(z) for z in h['dias']) or not isinstance(h.get('excecoes'),dict) or not all(iso_date(k) and intervals_ok(v) for k,v in h['excecoes'].items()): error(i,'horário estruturado inválido')
             if 'horario_semana' not in evidence: error(i,'horário sem evidência')
-            if evidence.get('horario_semana',{}).get('estado')=='confirmado': counts['horarios_confirmados']+=1
+            if isinstance(evidence.get('horario_semana'),dict) and evidence['horario_semana'].get('estado')=='confirmado': counts['horarios_confirmados']+=1
     for i,x in by_id.items():
         if 'mesclado_em' not in x: continue
         if not x.get('oculto'): error(i,'redirecionamento publicado sem ocultação')
@@ -119,7 +134,9 @@ def audit(data, boundary, exists, baseline=None):
             seen.add(target); target=by_id[target]['mesclado_em']
         if not isinstance(target,str) or target in seen or target not in by_id or by_id[target].get('oculto'): error(i,'redirecionamento inválido/cíclico')
     if baseline is not None:
+        if not isinstance(baseline,list): return errors+['Baseline deve ser uma lista'],dict(warnings),dict(counts)
         for old in baseline:
+            if not isinstance(old,dict) or not isinstance(old.get('id'),str): error('baseline','registro/ID inválido'); continue
             i=old['id']; new=by_id.get(i)
             if new is None: error(i,'ID anterior removido')
             elif old.get('oculto') and new!=old:

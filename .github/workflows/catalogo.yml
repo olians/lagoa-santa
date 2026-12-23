@@ -25,6 +25,8 @@ jobs:
           else
             python3 scripts/validar_catalogo.py
           fi
+      - name: Relatório estrutural agregado (sem contatos ou dados ocultos)
+        run: python3 scripts/relatorio_catalogo.py
       - name: Páginas estáticas e recursos de publicação
         run: |
           python3 scripts/gerar_publicacao.py --check
