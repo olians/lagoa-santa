@@ -34,7 +34,7 @@ O mapa local completo (incluindo Leaflet, controlador, CSS, limite municipal, vi
 3. Execute `python scripts/gerar_publicacao.py --check`, `python scripts/validar_publicacao.py`, `python scripts/validar_catalogo.py`, `python -m unittest discover -s tests -p 'test_*.py'`, `node --test tests/*.test.js`.
 4. O push dispara qualidade, interface responsiva, laboratório de performance e Pages. A CI não edita a branch. A geração deve ser feita antes do commit e validada no checkout completo.
 5. Em caso de remoção de ficha, rode novamente o gerador e valide a ausência nos arquivos públicos. Uma cópia offline antiga em um aparelho desconectado só pode ser atualizada quando voltar a conectar; não prometer apagamento remoto de caches ou do histórico git.
-6. Para medir localmente: instale Playwright (1.51.1), configure `CHROME_PATH` ou Chromium e execute `node tests/ui-smoke.cjs` ou `node tests/performance.cjs`. `BASELINE_DIR` aponta para checkout separado da revisão de referência.
+6. Para medir localmente: execute `npm ci --ignore-scripts` para instalar a versão fixada no lockfile, configure `CHROME_PATH` ou Chromium e execute `node tests/ui-smoke.cjs` ou `node tests/performance.cjs`. `BASELINE_DIR` aponta para checkout separado da revisão de referência.
 
 ## Escopo da medição
 

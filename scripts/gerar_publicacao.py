@@ -5,15 +5,16 @@ from pathlib import Path
 from urllib.parse import quote, urlencode, urlsplit
 ROOT=Path(__file__).resolve().parents[1]
 BASE="https://olians.github.io/lagoa-santa/"
+CSP_STATIC="default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'self'"
 CORE=["index.html","app.css","app.js","busca.js","catalogo.js","interface.js","storage.js","pwa.js","empresas.min.json","offline.html","manifest.json"]
 MAP=["leaflet.js","mapa.js","mapa.css","limites_municipais.geojson","vias.geojson","paisagem.json","distritos.geojson"]
 ASSETS=["dm-regular.woff","dm-bold.woff","icone-192.png","icone-512.png","compartilhar.png","legal.css","guia.css","privacidade.html","termos.html","solicitacao.html","solicitacao.js","creditos.txt"]
 def esc(x): return html.escape(str(x or ""),quote=True)
 def safe_url(v):
-    if not isinstance(v,str) or re.search(r'[\s\\]',v):return ""
+    if not isinstance(v,str) or re.search(r'[\s\\\x00-\x1f\x7f]',v):return ""
     try:
         u=urlsplit(v)
-        return v if u.scheme in ("https","http") and u.hostname and not u.username and not u.password else ""
+        return v if u.scheme in ("https","http") and u.hostname and not u.username and not u.password and (u.port is None or 1<=u.port<=65535) else ""
     except ValueError:return ""
 def slug(s):return re.sub(r"[^a-z0-9]+","-",unicodedata.normalize("NFKD",s).encode("ascii","ignore").decode().lower()).strip("-")
 def sortname(d):return (slug(d.get("nome","")),d["id"])
@@ -42,7 +43,7 @@ def template(page,title,description,content,structured=None):
     graph=[{"@type":"WebPage","@id":canonical,"name":title,"description":description,"url":canonical,"inLanguage":"pt-BR"},{"@type":"BreadcrumbList","itemListElement":crumbs}]
     if structured:graph.append(structured)
     return f'''<!doctype html>
-<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="{esc(CSP_STATIC)}"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)} | Lagoa Santa 360</title><meta name="description" content="{esc(description)}"><link rel="canonical" href="{esc(canonical)}">
 <meta name="theme-color" content="#00756c"><meta name="referrer" content="no-referrer"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="{esc(title)} | Lagoa Santa 360"><meta property="og:description" content="{esc(description)}"><meta property="og:url" content="{esc(canonical)}"><meta property="og:image" content="{BASE}compartilhar.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{esc(href(page,"icone-192.png"))}"><link rel="stylesheet" href="{esc(href(page,"guia.css"))}"><script type="application/ld+json">{jld({"@context":"https://schema.org","@graph":graph})}</script></head>

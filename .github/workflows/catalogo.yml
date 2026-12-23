@@ -9,10 +9,12 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Validar contrato e preservar IDs
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -27,6 +29,7 @@ jobs:
         run: |
           python3 scripts/gerar_publicacao.py --check
           python3 scripts/validar_publicacao.py
+          python3 scripts/validar_seguranca.py
       - name: Testes de catálogo e sintaxe
         run: |
           python3 -m unittest discover -s tests -p 'test_*.py'
@@ -39,3 +42,5 @@ jobs:
           node --check pwa.js
           node --check storage.js
           node --check release.js
+          node --check catalogo.js
+          node --check solicitacao.js

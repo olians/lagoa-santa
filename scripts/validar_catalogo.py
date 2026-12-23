@@ -8,9 +8,10 @@ CATEGORIES = json.loads((ROOT/'scripts/categorias.json').read_text())
 def norm(s):
     return re.sub(r'[^a-z0-9]+',' ',''.join(c for c in unicodedata.normalize('NFKD',str(s or '').lower()) if not unicodedata.combining(c))).strip()
 def url_ok(s):
+    if not isinstance(s,str):return False
     try:
         u=urlsplit(s)
-        return u.scheme in ('http','https') and bool(u.hostname and '.' in u.hostname) and not u.username and not u.password and not re.search(r'\s',s)
+        return isinstance(s,str) and u.scheme in ('http','https') and bool(u.hostname and '.' in u.hostname) and not u.username and not u.password and not re.search(r'[\s\\\x00-\x1f\x7f]',s) and (u.port is None or 1<=u.port<=65535)
     except (ValueError,TypeError): return False
 def iso_date(s):
     try: return datetime.date.fromisoformat(s).isoformat()==s
@@ -121,8 +122,16 @@ def audit(data, boundary, exists, baseline=None):
         for old in baseline:
             i=old['id']; new=by_id.get(i)
             if new is None: error(i,'ID anterior removido')
-            elif old.get('oculto') and new!=old: error(i,'ficha previamente oculta alterada')
-            elif not old.get('oculto') and new.get('oculto') and not new.get('mesclado_em'): error(i,'ficha pública ocultada sem redirecionamento')
+            elif old.get('oculto') and new!=old:
+                # A previously consolidated ID may become an opt-out tombstone.
+                # No hidden record may otherwise be reactivated or rerouted.
+                if not (old.get('mesclado_em') and new=={'id':i,'oculto':True}):
+                    error(i,'ficha previamente oculta alterada')
+                else: counts['redirecionamentos_retirados']+=1
+            elif not old.get('oculto') and new.get('oculto') and not new.get('mesclado_em'):
+                # Valid removal: retain a minimal tombstone, never require a redirect.
+                counts['retiradas_sem_redirecionamento']+=1
+                warn(i,'retirada_sem_redirecionamento')
     for k,g in groups.items():
         duplicate=[v for v in g.values() if len(v)>1]
         counts['grupos_repetidos_'+k]=len(duplicate)

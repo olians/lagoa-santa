@@ -108,3 +108,15 @@ test("Suggestions correct typos and offer context without promising services",()
 test("Index excludes hidden records and all public ID values remain unchanged",()=>{
   assert.equal(engine.search("",{all:true,now}).rows.length,D.filter(d=>!d.oculto).length);
 });
+test('Natal e feriado municipal não garantem abertura, exceção explícita prevalece',()=>{
+ const d=supported("a","Plantão",{horario_semana:structuredClone(schedule),evidencias:{horario_semana:{...evidence,consultado_em:"2026-12-01"}}});
+ for(const day of ['17','25','24','31'])assert.equal(B.hoursAt(d,new Date('2026-12-'+day+'T15:00:00Z')),null);
+ d.horario_semana.feriados="horario_habitual";
+ assert.equal(B.hoursAt(d,new Date("2026-12-25T15:00:00Z")),true);
+ assert.equal(B.hoursAt(d,new Date("2026-12-24T15:00:00Z")),null);
+ d.horario_semana.excecoes["2026-12-25"]=[];
+ assert.equal(B.hoursAt(d,new Date("2026-12-25T15:00:00Z")),false);
+ d.horario_semana.excecoes["2026-12-25"]=[["10:00","16:00"]];
+ assert.equal(B.hoursAt(d,new Date("2026-12-25T15:00:00Z")),true);
+ assert.equal(search("farmácia aberta agora",{now:new Date("2026-12-25T15:00:00Z")}).exactCount,0);
+});
