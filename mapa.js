@@ -286,8 +286,9 @@ function draw() {
   const z=map.getZoom();
   if(pos&&chosen)L.circleMarker(pos,{radius:7,color:"white",fillColor:"#0670d0",fillOpacity:1}).addTo(markers);
   const entries=res.filter(LagoaInterface.validPoint).map(d=>{const p=map.project([d.latitude,d.longitude]);return {id:d.id,x:p.x,y:p.y,d};});
+  const rank=new Map(res.map((d,i)=>[d.id,i]));
   for(const {items} of LagoaInterface.cluster(entries,44)){
-    const a=items.map(x=>x.d),d=a[0],n=a.length,[glyph,color]=symbol(d);
+    const a=items.map(x=>x.d).sort((a,b)=>rank.get(a.id)-rank.get(b.id)),d=a[0],n=a.length,[glyph,color]=symbol(d);
     const pt=n===1?[d.latitude,d.longitude]:[a.reduce((t,x)=>t+x.latitude,0)/n,a.reduce((t,x)=>t+x.longitude,0)/n];
     const title=n>1?n+" locais agrupados":d.nome+(isApprox(d)?" · localização aproximada":"");
     const selected=a.some(x=>x.id===sel);

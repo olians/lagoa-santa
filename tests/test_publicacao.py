@@ -1,4 +1,4 @@
-import sys,unittest,json
+import sys,unittest,json,datetime
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 from gerar_publicacao import generate,eligible,blob,safe_url,ROOT
@@ -21,8 +21,8 @@ class Publication(unittest.TestCase):
         self.assertEqual(blob(b""),"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391")
     def test_no_private_or_uncertain_as_confirmed(self):
         d={"id":"x","nome":"Teste","endereco":"Rua A","presencial":True}
-        self.assertFalse(eligible(d))
+        self.assertFalse(eligible(d,datetime.date(2026,12,23)))
         d["evidencias"]={"endereco":{"estado":"confirmado","consultado_em":"2026-12-22","fonte":"https://example.org/"}}
-        self.assertTrue(eligible(d))
+        self.assertTrue(eligible(d,datetime.date(2026,12,23)))
         d["oculto"]=True
-        self.assertFalse(eligible(d))
+        self.assertFalse(eligible(d,datetime.date(2026,12,23)))
