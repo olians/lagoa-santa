@@ -12,7 +12,7 @@ Canal público: lagoasanta360@gmail.com.
 - Confirmar as informações necessárias nas fontes apropriadas ou por declaração do responsável. Registrar data e fonte comercial quando publicáveis. Se a informação for de atendimento em domicílio, preferir região atendida, sem endereço residencial.
 - Em caso de dúvida sobre o número de telefone/WhatsApp ou funcionamento, evitar publicar contato pessoal não destinado ao atendimento. Evitar atribuir uma imagem ou perfil de outra empresa.
 - Atualizar apenas os campos pertinentes em `empresas.min.json`; conferir busca, seleção, mapa, links, duplicidade e cache do SW.
-- O indicador Perfil digital, quando exibido, significa exclusivamente presença digital identificada por imagem com permissão documentada e Instagram cadastrado. Na edição Launch Ready o indicador fica indisponível até a reintrodução de imagens autorizadas. Não marcar como validado pelo proprietário sem confirmação. Manter o significado no texto de ficha, rótulo acessível, menu e termos.
+- O indicador Perfil digital, quando exibido, significa exclusivamente presença digital identificada por logomarca e Instagram cadastrados; não é prova de autorização, titularidade ou funcionamento. Não marcar como validado pelo proprietário sem confirmação. Manter o significado no texto de ficha, rótulo acessível, menu e termos.
 
 ## Remoção e proteção de dados
 - Se o pedido de retirada da ficha for confirmado e aplicável, substituir o objeto por somente `{"id":"…","oculto":true}`. Se o pedido disser respeito a um contato, endereço, imagem ou outro dado específico, remover ou corrigir apenas o campo pertinente. Não redirecionar uma ficha opt-out a outra que revele os dados contestados. Remova também eventuais redirecionamentos de IDs consolidados que apontem para a ficha retirada, mantendo marcadores mínimos. O validador aceita essa transição e emite aviso para revisão, mas não autoriza a republicação automática.
@@ -25,9 +25,9 @@ Canal público: lagoasanta360@gmail.com.
 
 ## Imagens
 - Revisar origem, licenças, autorizações, limites de uso e créditos de cada foto/logomarca. Fonte pública não é autorização automática.
-- Nenhuma capa comercial entra na edição ativa até que a permissão seja documentada e revisada em PR; não publicar documentos ou mensagens particulares como prova.
+- Logomarcas podem permanecer para identificação após revisão visual e registro do hash em scripts/logomarcas_revisadas.json; a classificação não comprova autorização. Fotografias, composições fotográficas ou imagens ambíguas sem autorização documentada permanecem fora. Não publicar documentos ou mensagens particulares como prova. Para adicionar qualquer capa, revisar a finalidade, os direitos e os bytes em PR.
 - Priorizar material licenciado ou encaminhado pelo titular com permissão de uso, evitando retratos pessoais e fotos de terceiros sem direito esclarecido.
-- Se houver contestação ou informação insuficiente de direitos, retirar a imagem ou substituí-la por ícone neutro enquanto a situação é verificada. Sem imagem não há selo azul. Registrar evidências e permissões em local privado.
+- Se houver contestação ou dúvida sobre a titularidade/identidade da marca, retirar a imagem ou substituí-la por ícone neutro enquanto a situação é verificada. Fotografias sem autorização documentada não devem ser publicadas. Sem imagem não há selo azul. Registrar evidências e permissões em local privado.
 
 ## Publicação e manutenção
 - Verificar que os objetos ocultos do payload só possuem `id`, `oculto` e eventualmente `mesclado_em`.

@@ -16,13 +16,13 @@ O site está preparado para GitHub Pages no caminho /lagoa-santa/ com a pasta ra
 
 Consulte [créditos e licenças](creditos.txt). Para atualizar o app instalado, aceite a nova versão ou adie pelo aviso; consulte a versão ativa no painel offline.
 
-O indicador **Perfil digital**, quando disponível, informa apenas que imagem autorizada e Instagram foram cadastrados; não é certificação nem influencia a ordenação. A distância tem prioridade na busca por proximidade.
+O indicador **Perfil digital**, quando disponível, informa apenas que logomarca cadastrada e perfil de Instagram foram cadastrados; não é certificação nem influencia a ordenação. A distância tem prioridade na busca por proximidade.
 
 Na edição publicada, fichas ocultas mantêm apenas ID e, quando existente, redirecionamento; os dados cadastrais foram retirados do JSON ativo. Os dados históricos podem permanecer em commits anteriores, que não devem ser utilizados como banco de manutenção público. A indicação de funcionamento pendente evita interpretar ausência de redes sociais como fechamento. Consulte [revisão do catálogo](revisao-catalogo.md).
 
 [Andamento da pesquisa de Instagram das 200 fichas](retomada-instagram.md)
 
-[Revisão histórica das 78 fichas com Instagram sem foto](revisao-fotos.md). Na edição Launch Ready, imagens comerciais sem permissão documentada foram retiradas e substituídas por ícones ilustrativos. Os cartões oferecem ações rápidas de contato, rota e salvamento; WhatsApp só aparece como confirmado quando há evidência.
+[Revisão histórica das 78 fichas com Instagram sem foto](revisao-fotos.md). Na edição Launch Ready, logomarcas identificadas visualmente foram mantidas apenas para identificação; fotografias sem autorização documentada e imagens ambíguas foram retiradas e substituídas por ícones ilustrativos. A revisão visual não comprova autorização de uso. Os cartões oferecem ações rápidas de contato, rota e salvamento; WhatsApp só aparece como confirmado quando há evidência.
 
 ## Transparência e solicitações
 

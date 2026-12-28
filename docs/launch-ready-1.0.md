@@ -3,7 +3,7 @@
 Base: main 88fc9fe. Não autoriza merge automático nem substitui parecer jurídico.
 
 ## Mudanças
-- 536 fichas deixam de referenciar capas comerciais sem permissão comprovada; 526 arquivos retirados da árvore ativa. Ícones existentes de categoria funcionam como representação neutra. Não alterar IDs, contatos, endereços, coordenadas, status ou evidências. O indicador Perfil digital não é exibido sem imagem.
+- Revisão visual de todos os 526 arquivos originais: 439 logomarcas ou identidades gráficas identificadas (449 fichas) mantidas para identificação; 82 fotografias/composições fotográficas e 5 imagens ambíguas sem autorização documentada suspensas (87 fichas). Ícones existentes de categoria funcionam como representação neutra. Não alteramos IDs, contatos, endereços, coordenadas, status ou evidências. O indicador Perfil digital não é exibido sem imagem. A classificação não constitui confirmação de licença. O arquivo scripts/logomarcas_revisadas.json registra os hashes dos bytes revisados.
 - Termos, créditos, interface e procedimento de manutenção explicam a decisão. O histórico Git anterior não foi reescrito; cópias antigas e caches externos podem permanecer. A atualização do worker não preserva capas retiradas.
 - Links HTTP e encurtadores conhecidos recebem aviso explícito; URL permanece intacta até verificação manual. Não há consulta remota automática nem tentativa de adivinhar HTTPS.
 - Fichas de baixa confiabilidade recebem aviso de dados a confirmar. Relatório agregado e fila privada já existentes incorporam baixa confiança, HTTP e URLs encurtadas.
@@ -14,7 +14,7 @@ Base: main 88fc9fe. Não autoriza merge automático nem substitui parecer juríd
 ## Checklist operacional antes de aprovação
 - [ ] Confirmar escopo de uso público do áudio com Suno, inclusive os arquivos de efeitos (descrição histórica distingue os nomes dos arquivos fornecidos).
 - [ ] Conferir em Android físico e iOS: partida, áudio, pausa, rotação, tela cheia quando suportada, mapa, favoritos, zoom e TalkBack/VoiceOver.
-- [ ] Revisar manualmente os contatos de baixa confiança e links HTTP/encurtados, começando pelos serviços de saúde e comércio essencial. Não declarar contatos verificados sem evidência. Não reintroduzir imagens comerciais sem documentação e revisão explícita em PR.
+- [ ] Revisar manualmente os contatos de baixa confiança e links HTTP/encurtados, começando pelos serviços de saúde e comércio essencial. Não declarar contatos verificados sem evidência. Não reintroduzir fotografias sem documentação de autorização; revisar identidade, finalidade e direitos das novas logomarcas em PR.
 - [ ] Confirmar canal de atendimento e identificação jurídica do controlador. Guardar teste de legítimo interesse e registro de atendimento em ambiente privado; avaliar pedidos em histórico Git e cache.
 - [ ] Conferir marca no INPI e registrar domínio próprio quando oportuno. Antes de monetizar, revisar termos do GitHub Pages e licenças de áudio.
 - [ ] Confirmar indexação no Search Console quando houver propriedade verificada.
