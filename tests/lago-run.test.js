@@ -49,7 +49,9 @@ test('LAGO! Run: original assets, optional engine, no third-party URLs',()=>{
  const manifest=JSON.parse(fs.readFileSync(require.resolve('../release.js'),'utf8').split('self.LS_RELEASE=')[1].trim().slice(0,-1));
  assert(manifest.extra['lago-run.js']);assert(manifest.core['lago-run-loader.js']);
  for(const a of assets)assert(manifest.extra['lago-run/assets/'+a]);
- assert(!/https?:\/\/|fetch\(|sendBeacon\(/.test(engine));
+ assert.equal(engine.split('fetch(').length,2);
+ assert(engine.includes("fetch(base+'fx.mp3')")&&manifest.extra['lago-run/audio/fx.mp3']);
+ assert(!/https?:\/\/|sendBeacon\(/.test(engine));
 });
 
 test('LAGO! Run: collecting coins adds points and saves a record',async()=>{

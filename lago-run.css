@@ -30,3 +30,6 @@
 .lr-top{flex-wrap:wrap}
 .lr-top .lr-characters{margin-right:auto}
 @media(max-width:390px){.lr-top{gap:2px;padding-inline:3px}.lr-top button{font-size:12px;padding-inline:5px}.lr-characters img{width:21px;height:21px}.lr-actions{flex-wrap:wrap}}
+.lr-actions{flex-wrap:wrap}
+.lr-actions #lrMusic,.lr-actions #lrEffects{flex:1 0 44%;font-size:12px;color:inherit;background:transparent}
+.lr-actions #lrMusic[aria-pressed=true],.lr-actions #lrEffects[aria-pressed=true]{background:color-mix(in srgb,#1ba79b 12%,transparent);border-color:#32988e}

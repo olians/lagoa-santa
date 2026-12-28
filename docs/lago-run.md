@@ -31,3 +31,11 @@ Para incluir outro ponto turístico, adicione uma textura WebP original de **102
 O motor carrega os recursos na abertura do minijogo, alterna os cenários pela distância e mistura os últimos 320 px de cada trecho com o seguinte. O ciclo de iluminação, o piso, os obstáculos, as moedas, a pontuação e o personagem continuam independentes. Com apenas a orla cadastrada, não há transição nem buffer adicional. Para uma nova paisagem lacustre com margens diferentes, adapte também a geometria da textura no compositor; as coordenadas atuais de recorte são específicas da arte da lagoa.
 
 Use fotos de referência do ponto turístico para criar a arte no mesmo estilo de Alfredo e Capi. Nenhum ponto turístico novo foi representado sem essas referências. Rode `python scripts/gerar_publicacao.py` para incluir os recursos novos no manifesto e os testes unitários e de navegador citados acima. O teste de navegador também exercita a transição com um segundo cenário sintético, sem publicar essa imagem como atração.
+
+## Som da corrida
+
+O botão **Começar** inicia a trilha. O mesmo elemento de áudio percorre Pixel Quest e Pixel Quest (1) em sequência e volta à primeira após cerca de 4 min 13 s. A posição é preservada entre tentativas enquanto a página permanece aberta. Música e efeitos têm controles independentes com preferências locais. Pausar, ocultar ou fechar o painel interrompe a reprodução.
+
+Os dois MP3 mono a 64 kb/s são carregados individualmente pelo navegador, fora do cache obrigatório da PWA, para permitir requisições parciais. A música offline depende do cache do navegador. O banco de efeitos é opcional, armazenado pelo service worker e decodificado ao abrir o jogo. Em conexão lenta, comandos anteriores à decodificação podem ficar sem efeito sonoro. Falhas de áudio não impedem a partida.
+
+Os quatro trechos vieram dos arquivos fornecidos de Brand Name Audio. O impulso usa o trecho em 5,365 s de Retro Video Game Sounds and Melodies e o impacto usa 51,616 s. A moeda usa 0,507 s de 8-Bit Retro Video Game Sound Effects 2 e o fim de partida usa 4,396 s. Os sons de derrota usam o relógio do Web Audio com intervalo de 190 ms. O teste de navegador verifica as chamadas de reprodução e a transição entre faixas.
