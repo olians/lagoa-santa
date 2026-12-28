@@ -30,6 +30,8 @@ Os testes percorrem duas voltas com ambos os animais. O teste de navegador verif
 
 ## Som da corrida
 
+**Launch Ready 1.0 — 28/12/2026:** o responsável informou que as músicas e os efeitos foram gerados por IA no plano gratuito do Suno. O projeto permanece gratuito e não monetizado; créditos ao Suno em `creditos.txt`. A descrição histórica dos efeitos abaixo identifica os nomes dos arquivos fornecidos, não constitui comprovação independente de autoria/licença. Guardar os links/IDs originais das gerações e confirmar o escopo de uso pessoal e não comercial nos termos aplicáveis. Antes de qualquer monetização, substituir os arquivos por material com autorização comercial ou obter autorização específica. Uma assinatura posterior não concede licença comercial retroativa por padrão. [Termos do Suno](https://suno.com/terms) · [Direitos do plano gratuito](https://help.suno.com/en/articles/9601601).
+
 O botão **Começar** inicia a trilha. O mesmo elemento de áudio percorre Pixel Quest e Pixel Quest (1) em sequência e volta à primeira após cerca de 4 min 13 s. A posição é preservada entre tentativas enquanto a página permanece aberta. Música e efeitos têm controles independentes com preferências locais. Pausar, ocultar ou fechar o painel interrompe a reprodução.
 
 Os dois MP3 mono a 64 kb/s são carregados individualmente pelo navegador, fora do cache obrigatório da PWA, para permitir requisições parciais. A música offline depende do cache do navegador. O banco de efeitos é opcional, armazenado pelo service worker e decodificado ao abrir o jogo. Em conexão lenta, comandos anteriores à decodificação podem ficar sem efeito sonoro. Falhas de áudio não impedem a partida.

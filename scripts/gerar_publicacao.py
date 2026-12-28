@@ -87,7 +87,9 @@ def generate(records,as_of=None):
         if confirmed(d,"telefone",as_of) and re.fullmatch(r"\+55\d{10,11}",d["telefone"]):
             structured["telephone"]=d["telefone"];body+=f'<dt>Telefone consultado</dt><dd><a href="tel:{esc(d["telefone"])}">{esc(d["telefone"])}</a></dd>'
         if confirmed(d,"website",as_of) and safe_url(d["website"]):
-            body+=f'<dt>Site cadastrado</dt><dd><a href="{esc(d["website"])}" rel="noopener noreferrer">Visitar site</a></dd>'
+            site=safe_url(d["website"]); parsed=urlsplit(site)
+            warning=(" (HTTP, conexão não garantida)" if parsed.scheme=="http" else "")+(" (link encurtado)" if (parsed.hostname or "").removeprefix("www.") in {"bit.ly","tinyurl.com","goo.gl","t.co","ow.ly","is.gd"} else "")
+            body+=f'<dt>Site cadastrado</dt><dd><a href="{esc(site)}" rel="noopener noreferrer">Visitar site{esc(warning)}</a></dd>'
         body+="</dl><p>O endereço consultado não significa confirmação de funcionamento ou certificação. Horários, serviços, contatos e disponibilidade podem mudar.</p>"
         body+=f'<p class="cta">{a(page,deep(d),"Abrir ficha completa, mapa e contatos")}</p>'
         if d.get("categoria") in categories:body+=f'<p>{a(page,categories[d["categoria"]],"Ver outras opções de "+d["categoria"])}</p>'
