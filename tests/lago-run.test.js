@@ -20,7 +20,7 @@ function harness(randomValue=.1,width=390){
   localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},Math:random,devicePixelRatio:1,
   matchMedia:()=>({matches:false}),ResizeObserver:class{observe(){}},IntersectionObserver:class{observe(){}},MutationObserver:class{observe(){}},
   requestAnimationFrame:f=>{callbacks.set(++id,f);return id;},cancelAnimationFrame:i=>callbacks.delete(i)};
- vm.runInNewContext(engine.replace("game={open:", "window.LagoRun.read=()=>({models,props,lighting,boxes,vertical,prep,state,obstacles,speed,x:center(),coins:collectibles,particles});game={open:"),ctx);
+ vm.runInNewContext(engine.replace("game={open:", "window.LagoRun.read=()=>({models,props,lighting,boxes,vertical,prep,state,obstacles,speed,x:center(),coins:collectibles,particles,decorations,sceneryAt,geometry:{SHORE,VERGE,PATH_EDGE,GROUND},requiredAssets:NAMES});game={open:"),ctx);
  const step=(ms)=>{for(let t=0;t<ms;t+=16){now+=16;const f=[...callbacks.values()];callbacks.clear();f.forEach(v=>v(now));}};
  const frame=ms=>{now+=ms;const fs=[...callbacks.values()];callbacks.clear();fs.forEach(f=>f(now));};
  return {frame,el,root,document,api:win.LagoRun,step,storage,drawn,callbacks};
@@ -43,9 +43,9 @@ test('LAGO! Run: gameplay, character selection, local record, keyboard, touch, p
  h.document.hidden=true;h.document.visibilitychange();assert.match(el('lrStatus').textContent,/Pausado/);
  assert(+el('lrBest').textContent>=best);api.pause();
 });
-test('LAGO! Run: 15 optimized assets and optional engine, no third-party URLs',()=>{
+test('LAGO! Run: original assets, optional engine, no third-party URLs',()=>{
  const assets=fs.readdirSync(require.resolve('../lago-run.js').replace(/lago-run\.js$/,'lago-run/assets'));
- assert.equal(assets.length,15);
+ assert(assets.length>=15);
  const manifest=JSON.parse(fs.readFileSync(require.resolve('../release.js'),'utf8').split('self.LS_RELEASE=')[1].trim().slice(0,-1));
  assert(manifest.extra['lago-run.js']);assert(manifest.core['lago-run-loader.js']);
  for(const a of assets)assert(manifest.extra['lago-run/assets/'+a]);
@@ -104,7 +104,7 @@ test('Sprite scale, atlas contact, collision geometry and cyclic lighting',async
  assert(models.alfredo.scale*29<models.capi.scale*56);
  for(const [i,p] of props.entries()){
   assert.equal(p.sy+p.h,Math.floor(i/4)*80+78);
-  assert(p.sx+p.w<=80*(i%4+1));assert(p.base===(i<6?132:i===11?116:119));
+  assert(p.sx+p.w<=80*(i%4+1));assert(p.base===(i<6?132:118.6));
  }
  assert.deepEqual([0,13,26,39,52].map(t=>lighting(t).i),[0,1,2,3,0]);
  assert.equal(lighting(26).night,1);
@@ -112,4 +112,30 @@ test('Sprite scale, atlas contact, collision geometry and cyclic lighting',async
  const a=boxes();h.el('lrCapi').fire('click');assert(boxes()[0].h>a[0].h);
  h.el('lrStart').fire('click');h.el('lrJump').fire('click');h.step(400);
  assert(boxes().every(b=>b.y+b.h<84));
+});
+
+
+test('Orla: continuous shore, anchored props and extensible landscape route',async()=>{
+ const h=harness();await h.api.mount(h.root);
+ const {props,geometry:g,decorations,sceneryAt,requiredAssets}=h.api.read();
+ assert(g.SHORE<g.VERGE&&g.VERGE<g.PATH_EDGE&&g.PATH_EDGE<g.GROUND);
+ for(let d=0;d<40000;d+=37){
+  const decor=decorations(d);
+  assert.equal(sceneryAt(d).scene.id,'orla');
+  assert.equal(sceneryAt(d).blend,0);
+  for(const {id,x,k} of decor){
+   assert([6,7,8,9,10].includes(id),'no bridge in the lagoon');
+   assert(props[id].base>=g.VERGE&&props[id].base<=g.PATH_EDGE);
+   assert.equal(props[id].rate,1);
+   assert(Number.isFinite(x)&&k>0);
+  }
+ }
+ const scenes=[{id:'orla',length:5400},{id:'gruta-teste',length:5400}];
+ assert.equal(sceneryAt(0,scenes).scene.id,'orla');
+ assert.equal(sceneryAt(5240,scenes).blend,.5);
+ assert.equal(sceneryAt(5400,scenes).scene.id,'gruta-teste');
+ assert.equal(sceneryAt(10800,scenes).scene.id,'orla');
+ for(const name of requiredAssets){
+  assert(fs.existsSync(require.resolve('../lago-run.js').replace(/lago-run\.js$/,'lago-run/assets/'+name+'.webp')));
+ }
 });

@@ -3,8 +3,26 @@
   'use strict';
   const HEIGHT = 144, GROUND = 132, KEY = 'lago-run:record:v1';
   const PHASES = ['day','sunset','night','dawn'];
-  const LAYERS = [['background-sky',.07],['background-horizon',.13],['background-lake',.24],['background-vegetation',.48],['background-ground',1]];
-  const NAMES = [...LAYERS.map(l=>l[0]),'alfredo-sprites','capi-sprites','coin-sprites','environment-assets'];
+  // Each scenery shares the track and ground coordinates. Add a panorama
+  // here for future tourist attractions; its art ends at the continuous verge.
+  const SCENES = [
+    {id:'orla',name:'Orla da Lagoa Central',type:'lake',horizon:'background-horizon',water:'background-lake',length:5400}
+  ];
+  const SHORE = 82, VERGE = 114, PATH_EDGE = 120;
+  const NAMES = [...new Set(['background-sky','background-vegetation','background-ground',
+    ...SCENES.flatMap(scene=>scene.type==='lake'?[scene.horizon,scene.water]:[scene.panorama]),
+    'alfredo-sprites','capi-sprites','coin-sprites','environment-assets'])];
+  // Scene selection stays independent of the day/night cycle and gameplay.
+  function sceneryAt(distance,scenes=SCENES){
+    const total=scenes.reduce((sum,s)=>sum+s.length,0);
+    let position=((distance%total)+total)%total;
+    for(let i=0;i<scenes.length;i++){
+      const scene=scenes[i];
+      if(position<scene.length)return {scene,next:scenes[(i+1)%scenes.length],
+        blend:scenes.length>1?Math.max(0,(position-(scene.length-320))/320):0};
+      position-=scene.length;
+    }
+  }
   const clamp = (n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   const overlap = (a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
   const load = name => new Promise((resolve,reject)=>{
@@ -104,7 +122,7 @@
       [15,0,50,78,37,0],[23,34,34,44,19,0],[0,42,79,36,57,0]
     ].map(([l,t,w,h,size,solid],id)=>({
       sx:id%4*80+l, sy:Math.floor(id/4)*80+t,w,h,size,solid,
-      base:id<6?132:id===11?116:119, rate:id<6?1:.78, shadow:id===11?0:.16
+      base:id<6?GROUND:PATH_EDGE-1.4, rate:1, shadow:.21
     }));
     const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
     let remainder=0,buffer=0,prep=0,land=0,stride=0,speed=130,fps=60;
@@ -200,24 +218,93 @@
       g.addColorStop(0,'rgba('+rgb+',1)');g.addColorStop(.23,'rgba('+rgb+',.52)');
       g.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
     }
-    function tile(im,rate){
-      const tw=576,offset=reduce.matches&&rate<1?0:distance*rate;
-      for(let x=-(offset%tw);x<width;x+=tw)ctx.drawImage(im,x,0,tw+.55,HEIGHT);
-    }
-    // Blend the edges once. No alternating mirrored shorelines.
-    function seamless(im){
-      if(!document.createElement)return im;
-      const c=document.createElement('canvas'),n=88;
-      c.width=im.width-n;c.height=im.height;
+    // Crops are expressed in pixels of the optimized original atlas.
+    // The old vegetation image contains distant peninsulas: use ONLY
+    // the central, clean grass strip. No land can move across the water.
+    function surface(im,source,seam=0){
+      const [sx,sy,sw,sh]=source;
+      if(!document.createElement)return {im,source};
+      const c=document.createElement('canvas');
+      c.width=sw-seam;c.height=sh;
       const g=c.getContext('2d');
-      g.drawImage(im,-n,0);
-      for(let i=0;i<n;i++){
-        g.globalAlpha=smooth(i/(n-1));
-        g.drawImage(im,i,0,1,c.height,c.width-n+i,0,1,c.height);
+      g.drawImage(im,sx+seam,sy,sw-seam,sh,0,0,c.width,sh);
+      // Crossfade once at the wrap. Small seams are used only for textures.
+      for(let i=0;i<seam;i++){
+        g.globalAlpha=smooth(i/Math.max(1,seam-1));
+        g.drawImage(im,sx+i,sy,1,sh,c.width-seam+i,0,1,sh);
       }
-      return c;
+      return {im:c,source:[0,0,c.width,sh]};
     }
-    const layers=LAYERS.map(([name,rate])=>[seamless(images[name]),rate]);
+    function tile(target,texture,rate,y,h,tw){
+      const offset=reduce.matches&&rate<1?0:distance*rate;
+      for(let x=-(offset%tw);x<width;x+=tw){
+        target.drawImage(texture.im,...texture.source,x,y,tw+.65,h);
+      }
+    }
+    const sky=surface(images['background-sky'],[0,0,1024,256],88);
+    const verge=surface(images['background-vegetation'],[344,168,332,44],28);
+    const pavement=surface(images['background-ground'],[0,215,1024,41],72);
+    const sceneryLayers=new Map(SCENES.map(scene=>[scene.id,scene.type==='lake'?{
+      // The far bank ends on one continuous horizon; clip its peninsulas.
+      horizon:surface(images[scene.horizon],[0,0,1024,146],72),
+      water:surface(images[scene.water],[0,149,1024,52],72)
+    }:{panorama:surface(images[scene.panorama],[0,0,1024,256],72)}]));
+    // Allocate the transition buffer only when the route has multiple scenes.
+    const transition=SCENES.length>1&&document.createElement?document.createElement('canvas'):null;
+    function paintLandscape(target,scene,mix,x,visibility){
+      const layers=sceneryLayers.get(scene.id);
+      if(scene.type==='lake'){
+        // Water under the continuous distant shoreline and the near verge.
+        // Extending the opaque water down to the grass removes the sky gap.
+        tile(target,layers.water,.24,SHORE-.5,PATH_EDGE-SHORE+1,536);
+        tile(target,layers.horizon,.13,0,SHORE+.3,536);
+        target.fillStyle='rgba('+mix[0]+',.25)';
+        target.fillRect(0,SHORE+.3,width,PATH_EDGE-SHORE);
+        target.fillStyle='rgba('+mix[2]+','+(.59*visibility)+')';
+        for(let i=0;i<12;i++){
+          const w=5+i*1.5;
+          target.fillRect(x-w/2+Math.sin(i*32+(reduce.matches?0:elapsed*2))*5,85+i*2,w,1);
+        }
+      }else{
+        // A dry-land panorama uses transparent sky and extends to the
+        // near verge. Its separate layer keeps the track unobstructed.
+        tile(target,layers.panorama,.16,0,PATH_EDGE,536);
+      }
+    }
+    function landscape(mix,x,visibility){
+      const {scene,next,blend}=sceneryAt(distance);
+      if(!transition||!blend){paintLandscape(ctx,scene,mix,x,visibility);return;}
+      // Draw the two backgrounds over the same sky before blending them,
+      // so transparent mountain silhouettes never leave ghosts or gaps.
+      const w=canvas.width,h=canvas.height;
+      if(transition.width!==w||transition.height!==h){transition.width=w;transition.height=h;}
+      const layer=transition.getContext('2d');
+      layer.setTransform(1,0,0,1,0,0);layer.clearRect(0,0,w,h);
+      layer.drawImage(canvas,0,0);
+      layer.setTransform(scale,0,0,scale,0,0);
+      paintLandscape(ctx,scene,mix,x,visibility);
+      paintLandscape(layer,next,mix,x,visibility);
+      ctx.save();ctx.globalAlpha=smooth(blend);ctx.drawImage(transition,0,0,width,HEIGHT);ctx.restore();
+    }
+    // A physical strip of grass/soil connects water and sidewalk. Props
+    // have a shared base on this strip and scroll at the same rate as it.
+    function drawVerge(){
+      ctx.fillStyle='#858d48';ctx.fillRect(0,VERGE,width,PATH_EDGE-VERGE+1);
+      tile(ctx,verge,reduce.matches?0:1,PATH_EDGE-24,24.5,171);
+      tile(ctx,pavement,1,PATH_EDGE,HEIGHT-PATH_EDGE,536);
+    }
+    // Keep decorative slots well separated, never place a bridge on water.
+    function decorations(at=distance){
+      const off=reduce.matches?0:at;
+      const result=[];
+      for(let i=Math.floor(off/102)-1;i<=(width+off)/102;i++){
+        const n=Math.abs(i+12345),seed=(n*9973%7919)/7919;
+        const id=n%4===0?7:[6,8,9,9,10][Math.floor(seed*5)];
+        const x=i*102-off+seed*26,k=.87+seed*.18;
+        result.push({id,x,k});
+      }
+      return result;
+    }
     const palettes=[
       [[82,174,232],[242,246,213],[248,236,182]],
       [[121,106,176],[255,161,105],[255,180,96]],
@@ -234,7 +321,7 @@
       const g=ctx.createLinearGradient(0,0,0,88);
       if(g){g.addColorStop(0,'rgb('+mix[0]+')');g.addColorStop(1,'rgb('+mix[1]+')');}
       ctx.fillStyle=g;ctx.fillRect(0,0,width,HEIGHT);
-      ctx.save();ctx.globalAlpha=.28*(1-night);tile(...layers[0]);ctx.restore();
+      ctx.save();ctx.globalAlpha=.28*(1-night);tile(ctx,sky,.07,0,HEIGHT,536);ctx.restore();
       const moon=u>=1&&u<3,arc=moon?u-2:u>2?u-4:u;
       const visibility=smooth((1-Math.abs(arc))*4);
       const x=width*(.5+arc*.32),y=25+64*arc*arc;
@@ -243,21 +330,12 @@
       ctx.restore();
       ctx.save();ctx.globalAlpha=visibility;glow(x,y,29,mix[2]);ctx.fillStyle=moon?'#f1f6ff':'#fff2b8';
       ctx.beginPath();ctx.arc(x,y,moon?7:10,0,Math.PI*2);ctx.fill();ctx.restore();
-      tile(...layers[1]);tile(...layers[2]);
-      ctx.fillStyle='rgba('+mix[0]+',.32)';ctx.fillRect(0,81,width,36);
-      ctx.fillStyle='rgba('+mix[2]+','+(.59*visibility)+')';
-      for(let i=0;i<12;i++){
-        const s=5+i*1.5;ctx.fillRect(x-s/2+Math.sin(i*32+(reduce.matches?0:elapsed*2))*5,84+i*2,s,1);
-      }
-      tile(...layers[3]);tile(...layers[4]);
-      const off=reduce.matches?0:distance*props[6].rate;
+      landscape(mix,x,visibility);
+      drawVerge();
       const lamps=[];
-      for(let i=Math.floor(off/142)-1;i<=(width+off)/142;i++){
-        const n=Math.abs(i+12345),seed=(n*9973%7919)/7919;
-        const id=n%3===0?7:[6,8,9,10,11][Math.floor(seed*5)];
-        const px=i*142-off+seed*48,k=.87+seed*.18;
+      for(const {id,x:px,k} of decorations()){
         prop(id,px,k);
-        if(id===7&&night>.01)lamps.push([px+5.5*k,119-49.5*k]);
+        if(id===7&&night>.01)lamps.push([px+5.5*k,props[id].base-49.5*k]);
       }
       ctx.fillStyle='rgba(254,131,66,'+warm*(u<2?.23:.08)+')';ctx.fillRect(0,0,width,HEIGHT);
       const shade=ctx.createLinearGradient(0,0,0,74);
