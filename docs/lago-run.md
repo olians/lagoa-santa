@@ -18,19 +18,15 @@ Use `?lagoDebug=1` na URL antes de abrir o jogo para ver caixas de colisão, ân
 - `node tests/run-browser.cjs` usa Playwright com o HTML do minijogo, um núcleo de teste reduzido e o worker real. Valida toque, pausa, redimensionamento em cinco larguras e reabertura offline. Defina CHROME_PATH para indicar o navegador local.
 - `npm run test:ui` e `npm run test:offline` verificam integração com o portal. Antes do merge, confira também as capturas e jogue em aparelhos reais.
 
-## Cenários e pontos turísticos (2.0.1)
+## Circuito infinito
 
-A orla agora usa uma linha de margem distante contínua em y=82. A água cobre a faixa até o calçamento (y=120); a grama da frente é recortada apenas da parte central do WebP original, sem as penínsulas embutidas. Postes, bancos, placas, palmeiras e arbustos ficam sobre a mesma faixa de chão, em y=118,6. A ponte não é gerada na orla. As moedas aéreas e o salto continuam intencionais.
+A distância percorre Orla da Lagoa Central → Lapinha → Sumidouro → Orla. São 2.700 unidades por trecho, com mistura gradual nas últimas 320 unidades. A cada 8.100 unidades, apenas o índice da rota volta ao início. Tempo, luz, velocidade, recorde, moedas, obstáculos, salto e reprodução de áudio pertencem à mesma partida.
 
-Para incluir outro ponto turístico, adicione uma textura WebP original de **1024 × 256** em `lago-run/assets/` e uma entrada na lista `SCENES` de `lago-run.js`. Use o tipo `panorama` para uma paisagem terrestre (arte sem chão de jogo e sem céu opaco: o motor fornece o céu; a parte inferior precisa ser opaca e chegar até a margem da pista). A imagem deve ter bordas horizontais compatíveis com repetição. Exemplo de configuração futura, após criar a imagem correspondente:
+A Lapinha começa pela entrada e passa ao interior com teto e piso de pedra em planos separados. O Sumidouro começa pelo mirante e passa à paisagem com céu, morros, água, vegetação e terra. As texturas mudam sob a mesma linha de apoio y=132. A iluminação continua no relógio do jogo. Os obstáculos e moedas originais ficam à frente dos dois fundos durante a transição.
 
-```js
-{id:'lapinha',name:'Gruta da Lapinha',type:'panorama',panorama:'scene-lapinha',length:5400}
-```
+Os dez WebP de 1024 × 256 são versões reduzidas dos dois pacotes enviados. Foram convertidos com ImageMagick em qualidade 82. O gerador de publicação inclui os arquivos automaticamente. O carregamento complementar começa com o painel do jogo, sem bloquear a Orla. Em caso de falha, a Orla permanece jogável e reabrir o painel tenta carregar novamente. Uma vez baixadas, as imagens podem ser reutilizadas pelo service worker.
 
-O motor carrega os recursos na abertura do minijogo, alterna os cenários pela distância e mistura os últimos 320 px de cada trecho com o seguinte. O ciclo de iluminação, o piso, os obstáculos, as moedas, a pontuação e o personagem continuam independentes. Com apenas a orla cadastrada, não há transição nem buffer adicional. Para uma nova paisagem lacustre com margens diferentes, adapte também a geometria da textura no compositor; as coordenadas atuais de recorte são específicas da arte da lagoa.
-
-Use fotos de referência do ponto turístico para criar a arte no mesmo estilo de Alfredo e Capi. Nenhum ponto turístico novo foi representado sem essas referências. Rode `python scripts/gerar_publicacao.py` para incluir os recursos novos no manifesto e os testes unitários e de navegador citados acima. O teste de navegador também exercita a transição com um segundo cenário sintético, sem publicar essa imagem como atração.
+Os testes percorrem duas voltas com ambos os animais. O teste de navegador verifica a chegada a cada trecho e os três pontos de mistura com os arquivos reais.
 
 ## Som da corrida
 

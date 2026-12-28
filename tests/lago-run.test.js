@@ -20,7 +20,7 @@ function harness(randomValue=.1,width=390){
   localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},Math:random,devicePixelRatio:1,
   matchMedia:()=>({matches:false}),ResizeObserver:class{observe(){}},IntersectionObserver:class{observe(){}},MutationObserver:class{observe(){}},
   requestAnimationFrame:f=>{callbacks.set(++id,f);return id;},cancelAnimationFrame:i=>callbacks.delete(i)};
- vm.runInNewContext(engine.replace("game={open:", "window.LagoRun.read=()=>({models,props,lighting,boxes,vertical,prep,state,obstacles,speed,x:center(),coins:collectibles,particles,decorations,sceneryAt,geometry:{SHORE,VERGE,PATH_EDGE,GROUND},requiredAssets:NAMES});game={open:"),ctx);
+ vm.runInNewContext(engine.replace("game={open:", "window.LagoRun.read=()=>({models,props,lighting,boxes,vertical,prep,state,obstacles,speed,x:center(),coins:collectibles,particles,decorations,sceneryAt,geometry:{SHORE,VERGE,PATH_EDGE,GROUND},requiredAssets:[...NAMES,...EXTRA],distance});game={open:"),ctx);
  const step=(ms)=>{for(let t=0;t<ms;t+=16){now+=16;const f=[...callbacks.values()];callbacks.clear();f.forEach(v=>v(now));}};
  const frame=ms=>{now+=ms;const fs=[...callbacks.values()];callbacks.clear();fs.forEach(f=>f(now));};
  return {frame,el,root,document,api:win.LagoRun,step,storage,drawn,callbacks};
@@ -84,9 +84,11 @@ test('All six obstacle types, both characters, narrow and wide screens',async()=
   let seed=21;
   const h=harness(()=>((seed=(seed*16807)%2147483647)/2147483647),width);
   await h.api.mount(h.root);h.el(id).fire('click');h.el('lrStart').fire('click');
-  const seen=new Set();
+  const seen=new Set(),route=[];
   for(let j=0;j<3600;j++){
-   const {obstacles,speed,x,vertical,prep,state,coins,particles}=h.api.read();
+   const {obstacles,speed,x,vertical,prep,state,coins,particles,distance,sceneryAt}=h.api.read();
+   const stage=sceneryAt(distance).scene.id;
+   if(route.at(-1)!==stage)route.push(stage);
    assert.equal(state,'running',JSON.stringify({width,id,j,obstacles,speed,x,vertical}));
    assert(obstacles.length<6&&coins.length<18&&particles.length<16);
    const o=obstacles.find(o=>o.x+o.w/2>x);
@@ -97,6 +99,7 @@ test('All six obstacle types, both characters, narrow and wide screens',async()=
    h.frame(1000/30);
   }
   assert.equal(seen.size,6);
+  assert.deepEqual(route.slice(0,7),['orla','lapinha','sumidouro','orla','lapinha','sumidouro','orla']);
  }
 });
 test('Sprite scale, atlas contact, collision geometry and cyclic lighting',async()=>{
@@ -123,8 +126,8 @@ test('Orla: continuous shore, anchored props and extensible landscape route',asy
  assert(g.SHORE<g.VERGE&&g.VERGE<g.PATH_EDGE&&g.PATH_EDGE<g.GROUND);
  for(let d=0;d<40000;d+=37){
   const decor=decorations(d);
-  assert.equal(sceneryAt(d).scene.id,'orla');
-  assert.equal(sceneryAt(d).blend,0);
+  assert.equal(sceneryAt(d).scene.id,['orla','lapinha','sumidouro'][Math.floor(d/2700)%3]);
+  assert.equal(sceneryAt(d).blend,Math.max(0,(d%2700-2380)/320));
   for(const {id,x,k} of decor){
    assert([6,7,8,9,10].includes(id),'no bridge in the lagoon');
    assert(props[id].base>=g.VERGE&&props[id].base<=g.PATH_EDGE);

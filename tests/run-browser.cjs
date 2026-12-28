@@ -82,19 +82,17 @@ const server=http.createServer((req,res)=>{
  assert(await page.evaluate(()=>window.song.paused));
  assert.deepEqual(errors,[]);
  console.log('Touch, resize, offline replay OK');
- // Exercise the real Canvas compositor with a synthetic second scenery.
- // The test panorama reuses an original texture; it is never shipped as a new attraction.
+ // Sample both real landmark reveals, the three blends and two wraps.
  const scenes=await browser.newContext({viewport:{width:390,height:700},serviceWorkers:'block'});
  const visual=await scenes.newPage();
  visual.on('pageerror',e=>errors.push(e.message));
  const source=files.get('lago-run.js').toString()
-   .replace("length:5400}","length:5400}, {id:'test',type:'panorama',panorama:'background-horizon',length:5400}")
-   .replace("game={open:","window.testScenery=(d)=>{distance=d;draw();const l=sceneryLayers.get('orla');const a=l.water.im.getContext('2d').getImageData(0,0,l.water.im.width,l.water.im.height).data;let min=255;for(let i=3;i<a.length;i+=4)min=Math.min(min,a[i]);return {id:sceneryAt(d).scene.id,blend:sceneryAt(d).blend,waterAlpha:min};};game={open:");
- assert(source.includes("id:'test'")&&source.includes("window.testScenery="));
+   .replace("game={open:","window.loaded=()=>sceneryLayers.size===3;window.testScenery=(d)=>{distance=d;draw();const l=sceneryLayers.get('orla');const a=l.water.im.getContext('2d').getImageData(0,0,l.water.im.width,l.water.im.height).data;let min=255;for(let i=3;i<a.length;i+=4)min=Math.min(min,a[i]);return {id:sceneryAt(d).scene.id,blend:sceneryAt(d).blend,waterAlpha:min};};game={open:");
+ assert(source.includes("id:'lapinha'")&&source.includes("window.testScenery="));
  await visual.route('**/lago-run.js',r=>r.fulfill({contentType:'text/javascript',body:source}));
  await visual.goto('http://127.0.0.1:'+server.address().port);
- await visual.locator('#lrOpen').click();await visual.waitForFunction(()=>!!window.testScenery);
- for(const [d,id,blend] of [[0,'orla',0],[3000,'orla',0],[5240,'orla',.5],[5400,'test',0],[10640,'test',.5],[10800,'orla',0]]){
+ await visual.locator('#lrOpen').click();await visual.waitForFunction(()=>window.loaded?.());
+ for(const [d,id,blend] of [[0,'orla',0],[2540,'orla',.5],[2700,'lapinha',0],[3800,'lapinha',0],[5240,'lapinha',.5],[5400,'sumidouro',0],[6850,'sumidouro',0],[7940,'sumidouro',.5],[8100,'orla',0],[16200,'orla',0]]){
    const result=await visual.evaluate(d=>window.testScenery(d),d);
    assert.equal(result.id,id);assert.equal(result.blend,blend);
    assert(result.waterAlpha>=250,'water tile must stay opaque at the shoreline');
@@ -105,3 +103,4 @@ const server=http.createServer((req,res)=>{
 
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());
+
