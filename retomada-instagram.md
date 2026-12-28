@@ -1,12 +1,12 @@
 # Pesquisa de Instagram das 200 fichas
 
-Em 27/12/2026, as 158 pendências passaram por triagem pública. Foram vinculadas 10 fichas a 9 perfis com logomarcas dos sites comerciais. As duas unidades do Supermercados BH usam o perfil da rede. Total de 52 fichas com perfil e imagem e 148 pendentes de confirmação.
+Em 27/12/2026, nova consulta das 148 pendências por endereço, bairro, sites comerciais e redes sociais. Mais 12 vínculos, sendo seis fotos do Instagram e seis marcas dos sites oficiais. Total de 64 fichas com perfil e imagem e 136 em revisão. As contas institucionais foram indicadas na nota da ficha. Conferir eventuais perfis específicos das unidades.
 
 **Retomar por Marble Factory** e seguir a primeira lista. Depois revisar a segunda, conferindo cidade, segmento, endereço ou contato. Em especial, há mais de um perfil para UniCesumar e Líder Pedras. O perfil de vagas do Mercadão Internacional não identifica o atendimento da loja. Uma busca sem resultado não comprova encerramento.
 
 Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade atual. Usar a foto real de cada perfil confirmado, incluir o arquivo no cache e conferir se o botão e o selo funcionam no celular e sem internet.
 
-## Primeira fila em revisão (63)
+## Primeira fila em revisão (57)
 
 - [Marble Factory](https://olians.github.io/lagoa-santa/#id=edc8ddcd-b574-454e-bac3-2d1b899a72b7) — Indústria e logística
 - [Marina Barros Estética Avançada](https://olians.github.io/lagoa-santa/#id=47fc0da6-3141-403e-8ce8-1bc4768a03ca) — Beleza e estética
@@ -17,9 +17,7 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Mobiliadora Oliveira](https://olians.github.io/lagoa-santa/#id=bf87ef3c-3690-49ad-9ae1-b8733918d88e) — Moda e varejo
 - [Monserrat Piscinas](https://olians.github.io/lagoa-santa/#id=b9bac2c3-201b-49a6-9ce1-4e36681e490e) — Construção e manutenção
 - [MR Celulares](https://olians.github.io/lagoa-santa/#id=fb615621-19f6-4696-b13a-7e5048801bc6) — Tecnologia e comunicação
-- [My Broker Imóveis](https://olians.github.io/lagoa-santa/#id=eb0a1c26-cb34-47c5-a116-ce13ba7307fb) — Serviços profissionais
 - [Namesa Emporium & Platters](https://olians.github.io/lagoa-santa/#id=d3c94827-cf3d-49b5-b489-8f092289467c) — Pequenos empreendedores
-- [Não Mais Pelo Lagoa Santa](https://olians.github.io/lagoa-santa/#id=8cba9764-babf-4a16-b054-ecb6c2b5adcf) — Beleza e estética
 - [Nici Queiroz Studio de beleza](https://olians.github.io/lagoa-santa/#id=85bfa962-7f51-4a1d-aa9a-bd0c810f3090) — Beleza e estética
 - [Odontopas Odontologia](https://olians.github.io/lagoa-santa/#id=50d729e4-b6b2-4b0c-9fcd-874bf4c42626) — Saúde e bem-estar
 - [Oficina Mecânica | Troca de Óleo em Lagoa Santa | Kombo Garage](https://olians.github.io/lagoa-santa/#id=11bab8b9-c95b-4421-abf3-210bf8f9075d) — Automotivo
@@ -29,7 +27,6 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Ótica Luzia](https://olians.github.io/lagoa-santa/#id=a6a39c71-156f-4a57-833f-f5f97e397a9f) — Saúde e bem-estar
 - [Planeta Animal](https://olians.github.io/lagoa-santa/#id=5e71cc4e-26bf-4aac-967a-5a55c8cada79) — Mercado pet
 - [Planett Place](https://olians.github.io/lagoa-santa/#id=e2883e40-a4dd-4d88-9937-3ffecf0c6eb5) — Tecnologia e comunicação
-- [Polo Estácio EAD](https://olians.github.io/lagoa-santa/#id=f5fab06a-d705-4703-8c41-7152328a45bd) — Educação
 - [Posto Boca do Rancho](https://olians.github.io/lagoa-santa/#id=064ee087-94d2-41fe-b3da-9ec0df226780) — Automotivo
 - [Posto Preferido](https://olians.github.io/lagoa-santa/#id=f76a719d-625d-46c8-937a-f88e8bb55112) — Automotivo
 - [Presenca Modas](https://olians.github.io/lagoa-santa/#id=2097620b-bfd7-45d0-995b-d4c319a0a957) — Moda e varejo
@@ -37,7 +34,6 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Radicchi Veterinário](https://olians.github.io/lagoa-santa/#id=L000) — Mercado pet
 - [Reboque do Pelé.](https://olians.github.io/lagoa-santa/#id=1a36c959-e200-4411-bbec-39832348b321) — Automotivo
 - [Regis Barber Shop](https://olians.github.io/lagoa-santa/#id=18edae1d-a5d1-4bf9-b174-8e3e5924d0dd) — Beleza e estética
-- [RHEMA - Lagoa Santa/MG](https://olians.github.io/lagoa-santa/#id=7ed6ecdf-2cde-4a8a-8e08-ac2c40c57d4e) — Educação
 - [Rota Real Móveis](https://olians.github.io/lagoa-santa/#id=971eb898-dcb0-4b0c-bfb8-1474dcc62575) — Moda e varejo
 - [Rotaminas CFMOTO](https://olians.github.io/lagoa-santa/#id=15dc5068-d628-4a55-9fe7-dca376080f27) — Automotivo
 - [RS Serralheria](https://olians.github.io/lagoa-santa/#id=224c4461-3e2a-43b3-8736-eecee85485e5) — Construção e manutenção
@@ -49,11 +45,9 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Sensasom](https://olians.github.io/lagoa-santa/#id=885e63d2-7599-4878-8cec-de4d697c610a) — Automotivo
 - [Serralheria Belas Artes](https://olians.github.io/lagoa-santa/#id=027061bd-9395-47da-8dc4-6418990fccea) — Construção e manutenção
 - [SICREDI - Lagoa Santa](https://olians.github.io/lagoa-santa/#id=f5c2c393-a9c2-4169-a4cb-cd451362e9e6) — Serviços profissionais
-- [Simplex Equipamentos LTDA](https://olians.github.io/lagoa-santa/#id=dfc9793f-e3af-48c6-b044-5f2fae987a1b) — Indústria e logística
 - [Sítio Estância da Lagoa](https://olians.github.io/lagoa-santa/#id=2e50faea-40a9-4799-932e-74bc10d20ae6) — Turismo e lazer
 - [Start Baterias](https://olians.github.io/lagoa-santa/#id=8d27cc68-865e-4ffa-95b6-4022b750cd2e) — Automotivo
 - [Supermercados Zeca](https://olians.github.io/lagoa-santa/#id=315d0f5c-02a5-4d79-b7a3-0abe07f3e9df) — Comércio essencial
-- [T8T Transportes](https://olians.github.io/lagoa-santa/#id=3f871d28-731d-417c-93c7-5140e6b24b8c) — Turismo e lazer
 - [Terezinha • Rota das Doceiras](https://olians.github.io/lagoa-santa/#id=L009) — Pequenos empreendedores
 - [The Monsters Suplementos (Centro)](https://olians.github.io/lagoa-santa/#id=e29c9078-6e1c-4179-a598-fb1fdb6f0e8c) — Saúde e bem-estar
 - [The Monsters Suplementos - (Vila Maria)](https://olians.github.io/lagoa-santa/#id=f5a8f11d-3103-4227-9a08-325b4e4eced4) — Saúde e bem-estar
@@ -72,18 +66,15 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [WP Vidros](https://olians.github.io/lagoa-santa/#id=50c9c874-2e15-4a30-8642-63235ef7a8ea) — Construção e manutenção
 - [Zactec](https://olians.github.io/lagoa-santa/#id=22cad114-b127-4bf2-8484-d1b045e4d205) — Tecnologia e comunicação
 
-## Segunda fila em revisão (85)
+## Segunda fila em revisão (79)
 
 - [A Criativa](https://olians.github.io/lagoa-santa/#id=cdc5e1ad-7235-4694-80ca-1156cc048cfd) — Pequenos empreendedores
 - [A Fonte Chopp](https://olians.github.io/lagoa-santa/#id=e20acc4a-6f71-4b18-ab0c-d2938be694f9) — Comércio essencial
-- [Abc da Construção](https://olians.github.io/lagoa-santa/#id=eefd9e28-b893-4b01-967e-32c1ab4286b6) — Construção e manutenção
-- [Academia Pratique Fitness](https://olians.github.io/lagoa-santa/#id=5e95afe1-5c3b-4d76-9d31-8f572b74f8cc) — Saúde e bem-estar
 - [Açougue Boi no Brete](https://olians.github.io/lagoa-santa/#id=5ad1ef96-bedb-4ca3-9849-7c770a93f129) — Comércio essencial
 - [Adonai Lanternagem e Pintura](https://olians.github.io/lagoa-santa/#id=0b706b25-fb91-4abc-8fe1-81f32b91e319) — Automotivo
 - [Agripec](https://olians.github.io/lagoa-santa/#id=9a84a94e-2b8c-4f05-8f0d-f661632cadf2) — Mercado pet
 - [Ambient Decor Cortinas E Persianas](https://olians.github.io/lagoa-santa/#id=8076520d-f94e-4273-a1f3-69b6cae477f0) — Construção e manutenção
 - [Amigos do Judô](https://olians.github.io/lagoa-santa/#id=0ffeab4a-8656-41c7-a637-b570613b92f6) — Turismo e lazer
-- [AmorSaúde Lagoa Santa](https://olians.github.io/lagoa-santa/#id=89988805-7c46-447e-9c1f-f02fa071f5c5) — Saúde e bem-estar
 - [Anis](https://olians.github.io/lagoa-santa/#id=bc3f20b0-c1d8-42e8-a2bc-c97cf83cdc0c) — Moda e varejo
 - [Ápice Cursos](https://olians.github.io/lagoa-santa/#id=dcde7f1b-fa47-41a7-aacc-c13e50d2ca26) — Educação
 - [Arena Bull Agro](https://olians.github.io/lagoa-santa/#id=64f3c5a5-3132-4a46-8252-2aca9f44cdd2) — Mercado pet
@@ -98,7 +89,6 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Barbearia Goulart](https://olians.github.io/lagoa-santa/#id=7ad4b96d-f16d-4241-a0ab-3091103b0ff7) — Beleza e estética
 - [Barbearia Tobias Club.](https://olians.github.io/lagoa-santa/#id=c68cc70d-c041-4ba6-beca-f22718626aaf) — Beleza e estética
 - [Barber Brooklyn Bar](https://olians.github.io/lagoa-santa/#id=01209386-6486-47bd-a557-90ef1fa88135) — Beleza e estética
-- [Bela Vista Imoveis e Empreendimentos](https://olians.github.io/lagoa-santa/#id=2ac7f933-6ad0-4bb5-aa82-41bf061873dd) — Serviços profissionais
 - [Bike Sport](https://olians.github.io/lagoa-santa/#id=4f20c540-4852-40cf-a956-fb75a3a6ce2d) — Moda e varejo
 - [Caixeta Informática](https://olians.github.io/lagoa-santa/#id=a6ae3e38-5b79-43f0-9387-7a20153a8360) — Educação
 - [Caminhar Calçados](https://olians.github.io/lagoa-santa/#id=bc631ff5-227f-4c4f-99c4-1aa9422cdedb) — Moda e varejo
@@ -137,7 +127,6 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Hotel Lund](https://olians.github.io/lagoa-santa/#id=e70c491b-bc69-43a5-aa20-a43809ce3ad6) — Turismo e lazer
 - [HT Hidrautrônica](https://olians.github.io/lagoa-santa/#id=L003) — Indústria e logística
 - [Ideal Pneus](https://olians.github.io/lagoa-santa/#id=ba9d0a29-f64a-4bcf-89f8-adfd7a30df83) — Automotivo
-- [Imobiliária Casa Ideal](https://olians.github.io/lagoa-santa/#id=cbef56e7-ae15-4373-a3f1-8c95b82a67a9) — Serviços profissionais
 - [Inforfran Tudo Para Informática](https://olians.github.io/lagoa-santa/#id=3239825a-0138-47ef-aa73-e7dd70b53deb) — Tecnologia e comunicação
 - [Instituto de Olhos Franklin Almeida](https://olians.github.io/lagoa-santa/#id=5b801f4e-fd69-4813-ad93-9626d9b3b40a) — Saúde e bem-estar
 - [Instituto Pedagogico Pintando o Sete](https://olians.github.io/lagoa-santa/#id=a54a63bb-0791-4c76-bb5b-e50f7dd4ab7f) — Educação
@@ -155,12 +144,24 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Licencia Soluções Ambientais](https://olians.github.io/lagoa-santa/#id=085be2b8-9b4c-49ae-81d7-22d93a7137f5) — Serviços profissionais
 - [Lider Pedras Lagoa Santa](https://olians.github.io/lagoa-santa/#id=d79e9256-8e35-4cf1-9a07-778dad781269) — Indústria e logística
 - [LUX Indústria e Comércio de Materiais Elétricos](https://olians.github.io/lagoa-santa/#id=d6d3b161-99a6-4819-930d-1332dfa6ffab) — Indústria e logística
-- [Macoe Doors and Windows](https://olians.github.io/lagoa-santa/#id=3dc197e4-435e-4a00-9aa1-4d5f27caa286) — Construção e manutenção
 - [Madeireira Aliança](https://olians.github.io/lagoa-santa/#id=a97720aa-d347-410f-b314-5325a88866af) — Construção e manutenção
 - [Madeireira da Cidade](https://olians.github.io/lagoa-santa/#id=8d03b503-c8a3-482b-9802-1938f4a69b34) — Construção e manutenção
 - [Madeireira Vila Real](https://olians.github.io/lagoa-santa/#id=4a4cae29-73aa-4232-8599-cdaa98d480a6) — Construção e manutenção
 
-## Publicadas nesta etapa (52)
+## Publicadas nesta etapa (64)
+
+- [My Broker Imóveis](https://olians.github.io/lagoa-santa/#id=eb0a1c26-cb34-47c5-a116-ce13ba7307fb) — Serviços profissionais · [@mybrokerimobiliaria](https://www.instagram.com/mybrokerimobiliaria/) · Foto de perfil do Instagram
+- [Não Mais Pelo Lagoa Santa](https://olians.github.io/lagoa-santa/#id=8cba9764-babf-4a16-b054-ecb6c2b5adcf) — Beleza e estética · [@naomaispelobr](https://www.instagram.com/naomaispelobr/) · Logomarca do site comercial
+- [Polo Estácio EAD](https://olians.github.io/lagoa-santa/#id=f5fab06a-d705-4703-8c41-7152328a45bd) — Educação · [@estacio_lagoasantaead](https://www.instagram.com/estacio_lagoasantaead/) · Foto de perfil do Instagram
+- [RHEMA - Lagoa Santa/MG](https://olians.github.io/lagoa-santa/#id=7ed6ecdf-2cde-4a8a-8e08-ac2c40c57d4e) — Educação · [@rhemanobrasil](https://www.instagram.com/rhemanobrasil/) · Foto de perfil do Instagram
+- [Simplex Equipamentos LTDA](https://olians.github.io/lagoa-santa/#id=dfc9793f-e3af-48c6-b044-5f2fae987a1b) — Indústria e logística · [@simplexequipamentos](https://www.instagram.com/simplexequipamentos/) · Logomarca do site comercial
+- [T8T Transportes](https://olians.github.io/lagoa-santa/#id=3f871d28-731d-417c-93c7-5140e6b24b8c) — Turismo e lazer · [@t8tbh](https://www.instagram.com/t8tbh/) · Foto de perfil do Instagram
+- [Abc da Construção](https://olians.github.io/lagoa-santa/#id=eefd9e28-b893-4b01-967e-32c1ab4286b6) — Construção e manutenção · [@abcdaconstrucao](https://www.instagram.com/abcdaconstrucao/) · Logomarca do site comercial
+- [Academia Pratique Fitness](https://olians.github.io/lagoa-santa/#id=5e95afe1-5c3b-4d76-9d31-8f572b74f8cc) — Saúde e bem-estar · [@pratiquefitness](https://www.instagram.com/pratiquefitness/) · Foto de perfil do Instagram
+- [AmorSaúde Lagoa Santa](https://olians.github.io/lagoa-santa/#id=89988805-7c46-447e-9c1f-f02fa071f5c5) — Saúde e bem-estar · [@amorsaudebrasil](https://www.instagram.com/amorsaudebrasil/) · Logomarca do site comercial
+- [Bela Vista Imoveis e Empreendimentos](https://olians.github.io/lagoa-santa/#id=2ac7f933-6ad0-4bb5-aa82-41bf061873dd) — Serviços profissionais · [@belavistaimoveis](https://www.instagram.com/belavistaimoveis/) · Logomarca do site comercial
+- [Imobiliária Casa Ideal](https://olians.github.io/lagoa-santa/#id=cbef56e7-ae15-4373-a3f1-8c95b82a67a9) — Serviços profissionais · [@casaidealimobiliarials](https://www.instagram.com/casaidealimobiliarials/) · Foto de perfil do Instagram
+- [Macoe Doors and Windows](https://olians.github.io/lagoa-santa/#id=3dc197e4-435e-4a00-9aa1-4d5f27caa286) — Construção e manutenção · [@macoeportas](https://www.instagram.com/macoeportas/) · Logomarca do site comercial
 
 - [Profer](https://olians.github.io/lagoa-santa/#id=84d69bd3-dbc2-4061-ac1b-8145619b3bbc) — Construção e manutenção · [@proferoficial](https://www.instagram.com/proferoficial/)
 - [Supermercados BH](https://olians.github.io/lagoa-santa/#id=7135df81-fe6e-4b4a-b298-58bd0554e54a) — Comércio essencial · [@supermercadosbh](https://www.instagram.com/supermercadosbh/)
