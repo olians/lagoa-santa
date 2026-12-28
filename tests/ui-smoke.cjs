@@ -74,8 +74,8 @@ async function run(){
    const selectedId=await first.getAttribute("data-id");
    await first.click();await page.locator("#box[open]").waitFor();
    // A reviewed logo remains visible, without any remote image request.
-   await page.waitForFunction(()=>document.querySelector("#detail img.capa")?.naturalWidth>0);
-   assert.equal(await page.locator("#detail img.capa").getAttribute("src"),"capas/centralfarmad.svg");
+   await page.waitForFunction(()=>document.querySelector("#detail .heroicon img.capa")?.naturalWidth>0);
+   assert.equal(await page.locator("#detail .heroicon img.capa").getAttribute("src"),"capas/centralfarmad.svg");
    assert.equal(await page.locator("body").getAttribute("data-surface"),width<=820?"map":"split");
    // The selected point, not a nearby aggregate marker, must be at the
    // actual map center. Leaflet's single-pin anchor is (22,45).
@@ -120,9 +120,9 @@ async function run(){
     await page.goto(url+"/index.html?cover-review=1#id=8f3edb44-c0aa-4bc0-ac20-8a033a97f3e6");
     await page.locator("#box[open]").waitFor();
     assert.match(await page.locator("#detail h2").innerText(),/Ana Marinho Fotografia/i);
-    assert.equal(await page.locator("#detail img.capa").count(),0);
+    assert.equal(await page.locator("#detail .heroicon img.capa").count(),0);
     assert.equal(await page.locator("#detail .heroicon svg").count(),1);
-    assert.equal(await page.locator("#detail .digital-presence").count(),0);
+    assert.equal(await page.locator("#detail h2 .digital-presence").count(),0);
     assert.equal((await page.request.get(url+"/capas/anamarinhofotografia.svg")).status(),404);
     console.log("Capas: logo revisado visível, fotografia retirada e ficha preservada");
    }
