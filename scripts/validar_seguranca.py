@@ -48,7 +48,7 @@ class Page(HTMLParser):
             if re.match(r"\s*(?:javascript|vbscript):",a.get(k,""),re.I):self.errors.append("Protocolo executável")
 def html_errors(path,source):
     page=Page(path);page.feed(source)
-    expected=CSP_STATIC.replace("img-src 'self' data:","img-src 'self' data: https://tile.openstreetmap.org") if path=="index.html" else CSP_STATIC
+    expected=CSP_STATIC.replace("img-src 'self' data:","img-src 'self' data: https://tile.openstreetmap.org").replace("worker-src", "media-src 'self'; worker-src") if path=="index.html" else CSP_STATIC
     if page.csp!=[expected]:page.errors.append("CSP ausente ou divergente")
     return page.errors
 def main():
