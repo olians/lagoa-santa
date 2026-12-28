@@ -1,0 +1,26 @@
+/* Optional home minigame; styles are scoped to avoid altering the guide. */
+.lr{margin:16px 0 18px;min-width:0;overflow:hidden;border:1px solid var(--line,#d8dde1);border-radius:14px;background:var(--paper,#fff);color:var(--ink,#17212f)}
+.lr [hidden]{display:none!important}
+.lr-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
+.lr-heading h2{font-size:16px;line-height:1.25;margin:0;font-weight:750}
+.lr-heading>span{font-size:12px;color:var(--ink,#17212f);opacity:.8}
+.lr button{font:inherit;cursor:pointer;min-height:44px;color:inherit}
+.lr button:disabled{cursor:default;opacity:.55}
+.lr button:focus-visible,.lr canvas:focus-visible{outline:3px solid #087e88;outline-offset:-3px}
+.lr .lr-preview{display:block;position:relative;width:100%;height:clamp(102px,12vw,132px);padding:0;overflow:hidden;border:0;border-radius:0;background:#c6dce0;text-align:left}
+.lr-preview img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 70%}
+.lr-cta{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;background:#153b40;color:#fff;padding:9px 15px;border-radius:24px;white-space:nowrap;font-size:13px;font-weight:700;box-shadow:0 2px 10px #132d3650}
+.lr-top,.lr-score,.lr-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 8px}
+.lr-characters{display:flex;align-items:center;gap:4px;min-width:0}
+.lr-top button,.lr-actions button{display:flex;align-items:center;justify-content:center;gap:3px;padding:3px 9px;border:1px solid var(--line,#ccd5d6);border-radius:9px;background:transparent;white-space:nowrap;font-size:13px}
+.lr-characters button[aria-pressed=true],.lr-actions #lrStart:not(:disabled){background:#153b40;color:#fff;border-color:#153b40}
+.lr-characters img{object-fit:contain;flex:none}
+.lr-score{font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums}
+.lr-score b{font-weight:750}
+.lr-stage{position:relative;overflow:hidden;background:#adcad3}
+.lr-stage canvas{display:block;width:100%;height:144px;touch-action:manipulation}
+.lr-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;pointer-events:none}
+.lr-overlay p{max-width:95%;margin:0;text-align:center;padding:8px 13px;background:#132f36;color:#fff;border-radius:9px;font-size:13px;font-weight:650}
+.lr-actions button{flex:1}
+.lr-help{font-size:12px;line-height:1.4;margin:2px 10px 10px;opacity:.9}
+@media(max-width:360px){.lr-characters button,.lr-actions button{padding-inline:6px}.lr-characters img{width:24px;height:24px}}

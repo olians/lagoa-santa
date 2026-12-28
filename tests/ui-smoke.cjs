@@ -30,6 +30,20 @@ async function run(){
    assert.equal(await page.locator("body").getAttribute("data-surface"),width<=820?"list":"split");
    assert(!requests.some(u=>/leaflet\.js|mapa\.js|vias\.geojson/.test(u)),"mapa não deve carregar na abertura inicial");
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"overflow horizontal");
+   if(width===390||width===1366){
+    assert(!requests.some(u=>/lago-run\.js|sprites\.webp/.test(u)),"jogo deve carregar sob demanda");
+    await page.locator("#lrOpen").click();await page.locator("#lrStart:enabled").waitFor();
+    await page.locator("#lrCapi").click();assert.equal(await page.locator("#lrCapi").getAttribute("aria-pressed"),"true");
+    await page.locator("#lrStart").click();await page.keyboard.press("Space");
+    await page.waitForFunction(()=>Number(document.querySelector("#lrScore").textContent)>0);
+    await page.locator("#lrPause").click();assert.match(await page.locator("#lrStatus").innerText(),/Pausado/);
+    await page.locator("#lrStart").click();await page.locator("#lrJump").click();
+    await page.locator("#lrClose").click();assert(!(await page.locator("#lrPanel").isVisible()));
+    assert(Number(await page.evaluate(()=>localStorage.getItem("lago-run:record:v1")))>0);
+    await page.locator("#lrOpen").click();await page.locator("#lrStart:enabled").waitFor();
+    assert.match(await page.locator("#lrStatus").innerText(),/Pausado/);
+    await page.locator("#lrClose").click();
+   }
    await page.locator("#q").fill("Central Farma");await page.locator("#q").press("Enter");
    const first=page.locator("#list .item").first();await first.waitFor();
    assert.match(await first.innerText(),/Central Farma/i);
