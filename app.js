@@ -1235,3 +1235,59 @@ for (let modal of [$("box"), $("filters"),$("locationDialog")]) {
 }
 boot().catch(err=>{console.error("Guia indisponível",err);let el=document.getElementById("boot");if(!el){el=document.createElement("div");document.body.prepend(el);}el.id="boot";el.innerHTML='<p>Não foi possível carregar o guia. Confira a conexão.</p><button class="solid" id="retryBoot">Tentar novamente</button> <a href="./guia/">Consultar catálogo em páginas leves</a>';document.getElementById("retryBoot").onclick=()=>location.reload();});
 
+
+;(() => {
+  const byId = id => document.getElementById(id);
+  const cinema = byId("cinema"), film = byId("film"), clip = byId("clip");
+  const waves = byId("waves"), status = byId("filmStatus");
+  if (!cinema || !waves) return;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let visible = false;
+  function syncWaves() {
+    if (!visible || document.hidden || cinema.open || reduced.matches ||
+        navigator.connection?.saveData || !navigator.onLine) {
+      waves.pause();
+      return;
+    }
+    const src = clip.options[document.body.classList.contains("dark") ? 5 : 4].value;
+    if (waves.getAttribute("src") !== src) waves.src = src;
+    if (waves.currentTime < 4.5) waves.play().catch(() => {});
+  }
+  waves.ontimeupdate = () => { if (waves.currentTime >= 4.5) waves.pause(); };
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    syncWaves();
+  }).observe(waves);
+  new MutationObserver(syncWaves).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  reduced.addEventListener("change",syncWaves);
+  document.addEventListener("visibilitychange",syncWaves);
+  window.addEventListener("online",syncWaves);
+
+  function playClip() {
+    film.classList.toggle("vertical",clip.selectedIndex === 0);
+    film.setAttribute("aria-label",clip.selectedOptions[0].text);
+    status.textContent = [3,7].includes(clip.selectedIndex) ? "Demonstração ilustrativa, sem interação." : "";
+    film.src = clip.value;
+    film.play().catch(() => {});
+  }
+  film.onerror = () => { status.textContent = "Vídeo indisponível. Verifique a conexão ou escolha outra animação."; };
+  byId("watchLago").onclick = () => {
+    cinema.showModal();
+    syncWaves();
+    playClip();
+  };
+  clip.onchange = playClip;
+  film.onended = () => {
+    if (!cinema.open || reduced.matches || navigator.connection?.saveData ||
+        clip.selectedIndex === clip.length - 1) return;
+    clip.selectedIndex++;
+    playClip();
+  };
+  byId("exitFilm").onclick = () => cinema.close();
+  cinema.onclose = () => {
+    film.pause();
+    film.removeAttribute("src");
+    film.load();
+    syncWaves();
+  };
+})();
