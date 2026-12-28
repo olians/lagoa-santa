@@ -70,9 +70,7 @@ button,
   border-radius: 12px;
   background: transparent;
   cursor: pointer;
-  transition:
-    transform 0.18s,
-    box-shadow 0.18s;
+  transition: background-color .14s, color .14s, box-shadow .14s;
 }
 .icon {
   width: 20px;
@@ -86,7 +84,7 @@ button:hover,
   background: var(--light);
 }
 button:active {
-  transform: scale(0.975);
+  filter: brightness(.97);
 }
 button:disabled {
   cursor: default;
@@ -390,14 +388,9 @@ aside > * {
 #categories svg {
   width: clamp(41px, 6.1vh, 62px);
   filter: drop-shadow(0 3px 1px #8a522213);
-  transition: transform 0.25s;
 }
 #categories button:hover {
-  transform: translateY(-3px);
   box-shadow: 0 5px 13px #173c3714;
-}
-#categories button:hover svg {
-  transform: rotate(-6deg) scale(1.085);
 }
 #postcard button {
   width: 100%;
@@ -1699,7 +1692,6 @@ header {box-shadow:0 1px 0 var(--line)}
 #categories {gap:9px;margin-block:7px 20px}
 #categories button,.dark #categories button {background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:13px;min-height:87px;box-shadow:0 1px 2px #0f172a09}
 #categories button svg.icon {color:var(--teal);width:29px;height:29px;filter:none}
-#categories button:hover svg {transform:none}
 #join {background:var(--brand-orange);color:var(--brand-on-orange)}
 #join:hover {background:#fb923c}
 .home-secondary {border-top:1px solid var(--line);padding-top:12px}
@@ -1748,7 +1740,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
  #categories {gap:5px}
  #categories button {font-size:11px}
 }
-@media(prefers-reduced-motion:reduce){#categories button:hover {transform:none}}
 /* LAGO! 1.0 — refinement of existing screens and the local-map preview. */
 body{--muted:#334155;--brand-border:#64748b;color-scheme:light}
 body.dark{--muted:#cbd5e1;--brand-border:#94a3b8;color-scheme:dark}
@@ -1872,40 +1863,3 @@ body.searching #resultsHeading{display:block}
 
 #pwaLater{min-height:44px;margin-bottom:8px;width:100%}
 #pwaUpdateStatus,#pwaVersion{font-size:.85rem;overflow-wrap:anywhere}
-
-.home-intro{position:relative;isolation:isolate}
-#waves{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.26;z-index:-1;pointer-events:none;border-radius:16px}
-#watchLago{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0;min-height:46px;border-radius:14px;background:var(--light);color:var(--teal);font-weight:700}
-#cinema{width:min(94vw,820px);max-width:94vw;padding:14px;border-radius:20px;background:#0f172a;color:white}
-#cinema:has(select option:first-child:checked){width:min(94vw,420px)}
-#cinema>div{display:flex;gap:12px;margin-bottom:10px}
-#cinema select,#exitFilm{font:inherit;font-weight:600;border:none;border-radius:10px;padding:8px 12px;min-height:44px;color:white;background:#273449}
-#cinema select{flex:1;min-width:0}
-#exitFilm{background:#fb923c;color:#0f172a}
-#film{display:block;width:100%;aspect-ratio:16/9;max-height:68dvh;object-fit:contain;background:#000;border-radius:12px}
-#film.vertical{aspect-ratio:9/16}
-#filmStatus{color:#e2e8f0;font-size:14px;margin:10px 4px 0}
-#filmStatus:empty{display:none}
-@media(prefers-reduced-motion:reduce){#waves{display:none}}
-
-.lago-fx{display:block;overflow:hidden;pointer-events:none;opacity:0}
-.lago-fx.playing{opacity:1}
-.lago-fx video{display:block;width:100%;height:100%;object-fit:cover}
-.lago-opening{position:fixed;inset:0;z-index:3010;background:white}
-.lago-opening video{object-fit:contain}
-.lago-opening.playing{animation:lago-intro 2.66s ease both}
-@keyframes lago-intro{0%{opacity:0}8%,87%{opacity:1}100%{opacity:0}}
-#skipLago{position:fixed;z-index:3011;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));min-height:44px;border-radius:24px;padding:0 20px;background:#0f172a;color:white}
-.lago-route{position:fixed;inset:0;z-index:2010;background:#0f172a}
-.lago-route.playing{animation:lago-wipe .5s cubic-bezier(.4,0,.25,1) both}
-@keyframes lago-wipe{
-  from{clip-path:inset(0 100% 0 0)}
-  45%{clip-path:inset(0 18% 0 0)}
-  to{clip-path:inset(0 0 0 100%)}
-}
-.lago-pulse{display:inline-block;width:42px;height:42px;flex:none;vertical-align:middle;border-radius:50%;margin-right:6px;background:#0f172a;opacity:1}
-.lago-pulse video{transform:scale(1.75)}
-.lago-pulse:not(.playing){background:radial-gradient(circle,#f97316 18%,#0f172a 20%);animation:lago-wait .8s infinite alternate}
-@keyframes lago-wait{to{transform:scale(.8)}}
-@media(prefers-reduced-motion:reduce){.lago-fx,#skipLago{display:none}}
-.lago-opening.playing{pointer-events:auto;cursor:pointer}
