@@ -1,6 +1,6 @@
 # Pesquisa de Instagram das 200 fichas
 
-Em 27/12/2026, nova consulta das 132 fichas com cruzamento de guias locais, páginas comerciais e endereços. Dos 200 registros, 72 têm perfil e imagem, 4 têm somente Instagram e 124 aguardam confirmação do perfil. Próxima revisão de fotos nas quatro fichas abaixo. Não presumir encerramento por falta de perfil.
+Em 27/12/2026, nova consulta das 132 fichas com cruzamento de guias locais, páginas comerciais e endereços. Dos 200 registros, 73 têm perfil e imagem, 3 têm somente Instagram e 124 aguardam confirmação do perfil. Próxima revisão de fotos nas três fichas abaixo. Não presumir encerramento por falta de perfil.
 
 ## Primeira fila em revisão (50)
 
@@ -132,14 +132,15 @@ Em 27/12/2026, nova consulta das 132 fichas com cruzamento de guias locais, pág
 - [Madeireira da Cidade](https://olians.github.io/lagoa-santa/#id=8d03b503-c8a3-482b-9802-1938f4a69b34) — Construção e manutenção
 - [Madeireira Vila Real](https://olians.github.io/lagoa-santa/#id=4a4cae29-73aa-4232-8599-cdaa98d480a6) — Construção e manutenção
 
-## Instagram identificado, imagem pendente (4)
+## Instagram identificado, imagem pendente (3)
 
 - [Planett Place](https://olians.github.io/lagoa-santa/#id=e2883e40-a4dd-4d88-9937-3ffecf0c6eb5) — Tecnologia e comunicação · [@planettplace](https://www.instagram.com/planettplace/) · Foto pendente
-- [UltraScan Medicina Diagnóstica](https://olians.github.io/lagoa-santa/#id=b2ae7171-7998-49d4-9c2d-1eeee50e446d) — Saúde e bem-estar · [@ultrascan.mg](https://www.instagram.com/ultrascan.mg/) · Foto pendente
 - [Uni Duni Tê - Lagoa Santa](https://olians.github.io/lagoa-santa/#id=d6664e24-4347-49aa-ad32-33c127747f74) — Moda e varejo · [@unidunite_ls](https://www.instagram.com/unidunite_ls/) · Foto pendente
 - [Lagoa AutomÓVeis Multimarcas Novos E Seminovos.](https://olians.github.io/lagoa-santa/#id=d811e320-d244-484c-9e42-84bacf66a999) — Automotivo · [@lagoaautomoveis](https://www.instagram.com/lagoaautomoveis/) · Foto pendente
 
-## Publicadas nesta etapa (72)
+## Publicadas nesta etapa (73)
+
+- [UltraScan Medicina Diagnóstica](https://olians.github.io/lagoa-santa/#id=b2ae7171-7998-49d4-9c2d-1eeee50e446d) — Saúde e bem-estar · [@ultrascan.mg](https://www.instagram.com/ultrascan.mg/) · Logomarca do site oficial
 
 - [Victor Dzenk](https://olians.github.io/lagoa-santa/#id=665d30ae-7c07-4edd-886b-3118814b6853) — Moda e varejo · [@victordzenkoficial](https://www.instagram.com/victordzenkoficial/) · Imagem do perfil comercial no Linktree
 - [Zactec](https://olians.github.io/lagoa-santa/#id=22cad114-b127-4bf2-8484-d1b045e4d205) — Tecnologia e comunicação · [@zactec.com.br](https://www.instagram.com/zactec.com.br/) · Logomarca do site comercial
