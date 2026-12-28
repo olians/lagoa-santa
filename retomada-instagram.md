@@ -1,12 +1,12 @@
 # Pesquisa de Instagram das 200 fichas
 
-Em 27/12/2026, nova consulta das 148 pendências por endereço, bairro, sites comerciais e redes sociais. Mais 12 vínculos, sendo seis fotos do Instagram e seis marcas dos sites oficiais. Total de 64 fichas com perfil e imagem e 136 em revisão. As contas institucionais foram indicadas na nota da ficha. Conferir eventuais perfis específicos das unidades.
+Em 27/12/2026, nova busca das 136 pendências por nomes alternativos, parceiros e canais institucionais. Quatro vínculos com logomarcas dos sites oficiais. Total de 68 fichas com perfil e imagem e 132 em revisão. Conferir perfis específicos de unidades quando disponíveis.
 
-**Retomar por Marble Factory** e seguir a primeira lista. Depois revisar a segunda, conferindo cidade, segmento, endereço ou contato. Em especial, há mais de um perfil para UniCesumar e Líder Pedras. O perfil de vagas do Mercadão Internacional não identifica o atendimento da loja. Uma busca sem resultado não comprova encerramento.
+**Retomar por Marble Factory** e seguir a primeira lista. Depois revisar a segunda, conferindo cidade, segmento, endereço ou contato. Em especial, conferir a unidade de Líder Pedras. O perfil de vagas do Mercadão Internacional não identifica o atendimento da loja. Uma busca sem resultado não comprova encerramento.
 
 Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade atual. Usar a foto real de cada perfil confirmado, incluir o arquivo no cache e conferir se o botão e o selo funcionam no celular e sem internet.
 
-## Primeira fila em revisão (57)
+## Primeira fila em revisão (55)
 
 - [Marble Factory](https://olians.github.io/lagoa-santa/#id=edc8ddcd-b574-454e-bac3-2d1b899a72b7) — Indústria e logística
 - [Marina Barros Estética Avançada](https://olians.github.io/lagoa-santa/#id=47fc0da6-3141-403e-8ce8-1bc4768a03ca) — Beleza e estética
@@ -44,7 +44,6 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Santa Fé Madeiras Tratadas](https://olians.github.io/lagoa-santa/#id=d2c0c84d-bc5d-4029-b4c6-87ba60f4c290) — Indústria e logística
 - [Sensasom](https://olians.github.io/lagoa-santa/#id=885e63d2-7599-4878-8cec-de4d697c610a) — Automotivo
 - [Serralheria Belas Artes](https://olians.github.io/lagoa-santa/#id=027061bd-9395-47da-8dc4-6418990fccea) — Construção e manutenção
-- [SICREDI - Lagoa Santa](https://olians.github.io/lagoa-santa/#id=f5c2c393-a9c2-4169-a4cb-cd451362e9e6) — Serviços profissionais
 - [Sítio Estância da Lagoa](https://olians.github.io/lagoa-santa/#id=2e50faea-40a9-4799-932e-74bc10d20ae6) — Turismo e lazer
 - [Start Baterias](https://olians.github.io/lagoa-santa/#id=8d27cc68-865e-4ffa-95b6-4022b750cd2e) — Automotivo
 - [Supermercados Zeca](https://olians.github.io/lagoa-santa/#id=315d0f5c-02a5-4d79-b7a3-0abe07f3e9df) — Comércio essencial
@@ -55,7 +54,6 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [UltraScan Medicina Diagnóstica](https://olians.github.io/lagoa-santa/#id=b2ae7171-7998-49d4-9c2d-1eeee50e446d) — Saúde e bem-estar
 - [Uni Duni Tê - Lagoa Santa](https://olians.github.io/lagoa-santa/#id=d6664e24-4347-49aa-ad32-33c127747f74) — Moda e varejo
 - [Unique Fitness](https://olians.github.io/lagoa-santa/#id=376c29a8-a771-4600-b0fc-5b71b856f03b) — Saúde e bem-estar
-- [Universidade Cruzeiro do Sul - Polo Lagoa Santa](https://olians.github.io/lagoa-santa/#id=f98a733d-051e-450d-8af8-50d42c94caf7) — Educação
 - [Universo dos Pets](https://olians.github.io/lagoa-santa/#id=a62395ed-b9ae-4856-b3b9-915aedc0db72) — Mercado pet
 - [Utopia Barbearia](https://olians.github.io/lagoa-santa/#id=c3e82c40-8e75-4d5b-bd65-c0104d2314a9) — Beleza e estética
 - [Vera de Oliveira](https://olians.github.io/lagoa-santa/#id=ecc03080-ce49-4dde-a727-8f5c2d72c95c) — Beleza e estética
@@ -66,7 +64,7 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [WP Vidros](https://olians.github.io/lagoa-santa/#id=50c9c874-2e15-4a30-8642-63235ef7a8ea) — Construção e manutenção
 - [Zactec](https://olians.github.io/lagoa-santa/#id=22cad114-b127-4bf2-8484-d1b045e4d205) — Tecnologia e comunicação
 
-## Segunda fila em revisão (79)
+## Segunda fila em revisão (77)
 
 - [A Criativa](https://olians.github.io/lagoa-santa/#id=cdc5e1ad-7235-4694-80ca-1156cc048cfd) — Pequenos empreendedores
 - [A Fonte Chopp](https://olians.github.io/lagoa-santa/#id=e20acc4a-6f71-4b18-ab0c-d2938be694f9) — Comércio essencial
@@ -101,7 +99,6 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Centro Educacional Emília Ferreiro](https://olians.github.io/lagoa-santa/#id=c75a2228-44e3-46e4-8c93-5f4ff12ed783) — Educação
 - [Chris Monteiro Estética e Emagrecimento](https://olians.github.io/lagoa-santa/#id=6d7ccae6-1d6d-4c86-855b-8abf3f7396fe) — Beleza e estética
 - [Construtora Mourão](https://olians.github.io/lagoa-santa/#id=8efb0c22-511f-4a96-9c32-effa3194ee0d) — Construção e manutenção
-- [ContaP Contabilidade para Psicólogos](https://olians.github.io/lagoa-santa/#id=31080cb3-4213-45ef-862b-9557699945b1) — Serviços profissionais
 - [Corretora Aletuza Miranda](https://olians.github.io/lagoa-santa/#id=53bb1d22-819d-4b74-9bf5-b644b326f228) — Serviços profissionais
 - [CRC Equipamentos](https://olians.github.io/lagoa-santa/#id=275e724f-1762-48af-a746-9699b81933ff) — Indústria e logística
 - [Crhiar Espaço Útil](https://olians.github.io/lagoa-santa/#id=f5531e39-3ea6-44ff-8354-0818ee491b45) — Moda e varejo
@@ -112,7 +109,6 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Distribuidora UAI](https://olians.github.io/lagoa-santa/#id=bba0c2ac-cf35-47ea-bd45-07fd26df065a) — Comércio essencial
 - [Distribuidora villa gás](https://olians.github.io/lagoa-santa/#id=df02aa5b-8bfa-41b1-a4ed-8f94c3032520) — Comércio essencial
 - [Dr. Francisco Hardy Sabino](https://olians.github.io/lagoa-santa/#id=14e33d13-e4f6-460c-a3da-8a461e21aca3) — Saúde e bem-estar
-- [Ead Unicesumar - Lagoa Santa/Mg](https://olians.github.io/lagoa-santa/#id=b89473d3-bbe1-4481-895d-16fabd9928f7) — Educação
 - [Ecoluma Eco Wash](https://olians.github.io/lagoa-santa/#id=9379a57b-18e3-499b-a8f3-80ebf83ad863) — Automotivo
 - [Escola Ninho](https://olians.github.io/lagoa-santa/#id=74d7b46f-d063-4e4d-b021-fb29adb16e79) — Educação
 - [Espaço Fest Joia Rara](https://olians.github.io/lagoa-santa/#id=9c8551a7-5b78-45f4-b27b-0001c2c6297a) — Turismo e lazer
@@ -148,7 +144,12 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Madeireira da Cidade](https://olians.github.io/lagoa-santa/#id=8d03b503-c8a3-482b-9802-1938f4a69b34) — Construção e manutenção
 - [Madeireira Vila Real](https://olians.github.io/lagoa-santa/#id=4a4cae29-73aa-4232-8599-cdaa98d480a6) — Construção e manutenção
 
-## Publicadas nesta etapa (64)
+## Publicadas nesta etapa (68)
+
+- [SICREDI - Lagoa Santa](https://olians.github.io/lagoa-santa/#id=f5c2c393-a9c2-4169-a4cb-cd451362e9e6) — Serviços profissionais · [@sicredi](https://www.instagram.com/sicredi/) · Instagram institucional da rede, compartilhado entre unidades · Logomarca do site institucional
+- [Universidade Cruzeiro do Sul - Polo Lagoa Santa](https://olians.github.io/lagoa-santa/#id=f98a733d-051e-450d-8af8-50d42c94caf7) — Educação · [@acruzeirodosul](https://www.instagram.com/acruzeirodosul/) · Instagram institucional da rede, compartilhado entre unidades · Logomarca do site institucional
+- [ContaP Contabilidade para Psicólogos](https://olians.github.io/lagoa-santa/#id=31080cb3-4213-45ef-862b-9557699945b1) — Serviços profissionais · [@contap_contabilidadedasaude](https://www.instagram.com/contap_contabilidadedasaude/) · Instagram comercial · Logomarca do site institucional
+- [Ead Unicesumar - Lagoa Santa/Mg](https://olians.github.io/lagoa-santa/#id=b89473d3-bbe1-4481-895d-16fabd9928f7) — Educação · [@eadunicesumaroficial](https://www.instagram.com/eadunicesumaroficial/) · Instagram institucional da rede, compartilhado entre unidades · Logomarca do site institucional
 
 - [My Broker Imóveis](https://olians.github.io/lagoa-santa/#id=eb0a1c26-cb34-47c5-a116-ce13ba7307fb) — Serviços profissionais · [@mybrokerimobiliaria](https://www.instagram.com/mybrokerimobiliaria/) · Foto de perfil do Instagram
 - [Não Mais Pelo Lagoa Santa](https://olians.github.io/lagoa-santa/#id=8cba9764-babf-4a16-b054-ecb6c2b5adcf) — Beleza e estética · [@naomaispelobr](https://www.instagram.com/naomaispelobr/) · Logomarca do site comercial
