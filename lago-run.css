@@ -24,3 +24,9 @@
 .lr-actions button{flex:1}
 .lr-help{font-size:12px;line-height:1.4;margin:2px 10px 10px;opacity:.9}
 @media(max-width:360px){.lr-characters button,.lr-actions button{padding-inline:6px}.lr-characters img{width:24px;height:24px}}
+.lr:fullscreen{margin:0;border:none;border-radius:0;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.lr:fullscreen .lr-stage canvas{height:clamp(144px,39vw,48dvh)}
+.lr .lr-actions button,.lr-characters button{touch-action:manipulation}
+.lr-top{flex-wrap:wrap}
+.lr-top .lr-characters{margin-right:auto}
+@media(max-width:390px){.lr-top{gap:2px;padding-inline:3px}.lr-top button{font-size:12px;padding-inline:5px}.lr-characters img{width:21px;height:21px}.lr-actions{flex-wrap:wrap}}

@@ -1,0 +1,46 @@
+// Isolate the game in its real markup with the production worker and a small core.
+const {chromium}=require('playwright');
+const fs=require('node:fs'),http=require('node:http'),assert=require('node:assert/strict');
+const {createHash}=require('node:crypto');
+const html=fs.readFileSync('index.html','utf8');
+const section=html.match(/<section id="lagoRun"[\s\S]*?<\/section>/)[0];
+const fixture='<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="lago-run.css">'+section+'<script src="lago-run-loader.js"></script>';
+const manifest=JSON.parse(fs.readFileSync('release.js','utf8').trim().split('self.LS_RELEASE=')[1].slice(0,-1));
+const files=new Map([['index.html',fixture],['sw.js',fs.readFileSync('sw.js')]]);
+for(const key of [...Object.keys(manifest.core),...Object.keys(manifest.extra)])
+ if(key.startsWith('lago-run'))files.set(key,fs.readFileSync(key));
+manifest.core={'index.html':createHash('sha1').update('blob '+Buffer.byteLength(fixture)+'\0'+fixture).digest('hex'),
+ 'lago-run.css':manifest.core['lago-run.css'],'lago-run-loader.js':manifest.core['lago-run-loader.js']};
+files.set('release.js','self.LS_RELEASE='+JSON.stringify(manifest));
+const server=http.createServer((req,res)=>{
+ const name=req.url.slice(1)||'index.html';
+ if(!files.has(name))return res.writeHead(404).end();
+ res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.webp')?'image/webp':'text/html');
+ res.end(files.get(name));
+});
+(async()=>{
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox']});
+ try{
+ const page=await browser.newPage({hasTouch:true});
+ page.setDefaultTimeout(5000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:'+server.address().port);
+ await page.evaluate(async()=>{await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;});
+ await page.reload();
+ await page.locator('#lrOpen').tap();await page.waitForSelector('#lrStart:enabled');
+ for(const width of [320,360,390,768,1366]){
+   await page.setViewportSize({width,height:700});
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.lr-top').scrollWidth<=innerWidth));
+   await page.locator('#lrStart').tap();await page.locator('#lrCanvas').tap();
+   await page.waitForFunction(()=>Number(document.querySelector('#lrScore').textContent)>0);
+   await page.locator('#lrPause').tap();
+   if(process.env.SHOTS)await page.screenshot({path:'width-'+width+'.png'});
+ }
+ await page.context().setOffline(true);await page.reload();
+ await page.locator('#lrOpen').tap();await page.locator('#lrStart').tap();
+ await page.waitForFunction(()=>Number(document.querySelector('#lrScore').textContent)>0);
+ assert.deepEqual(errors,[]);
+ console.log('Touch, resize, offline replay OK');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());
