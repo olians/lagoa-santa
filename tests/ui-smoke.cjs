@@ -18,24 +18,24 @@ async function run(){
   {
    const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:"block",reducedMotion:"no-preference"});
    const videos=[];
-   page.on("request",r=>{if(r.url().endsWith(".mp4"))videos.push(r.url())});
+   page.on("request",r=>{if(/\.mp4(?:\?|$)|\/motion\//.test(r.url()))videos.push(r.url())});
    let release;
    const gate=new Promise(resolve=>{release=resolve});
    await page.route("**/empresas.min.json",async route=>{await gate;await route.continue()});
    await page.goto(url+"/",{waitUntil:"domcontentloaded"});
-   const mp4=await page.evaluate(()=>!!document.createElement("video").canPlayType('video/mp4; codecs="avc1.640028"'));
-   if(mp4){
-    await page.locator("#skipLago").click({timeout:6000});
-    await page.locator("#boot .lago-pulse.playing").waitFor({timeout:5000});
-    assert.ok(videos.some(v=>v.endsWith("/bussola.mp4")));
-   }
+   await page.locator("#boot").waitFor();
+   assert.match(await page.locator("#boot").innerText(),/Carregando guia local/);
+   assert.equal(await page.locator("video,.lago-fx,#skipLago,#watchLago,#cinema").count(),0);
    release();
    await page.locator("#boot").waitFor({state:"detached"});
-   await page.locator("#fav").click();
-   if(mp4)await page.locator(".lago-route.playing").waitFor({timeout:3000});
-   await page.locator(".lago-fx").first().waitFor({state:"detached",timeout:4000});
-   assert.equal(await page.locator("body").getAttribute("data-screen"),"saved");
-   console.log("Motion: MP4 support",mp4);
+   for(const [tab,screen] of [["fav","saved"],["home","home"],["explore","explore"],["mapTab","map"],["home","home"]]){
+    await page.locator("#"+tab).click();
+    await page.waitForFunction(s=>document.body.dataset.screen===s,screen);
+    assert.equal(await page.locator("video,.lago-fx,#skipLago,#watchLago,#cinema").count(),0);
+   }
+   assert.deepEqual(videos,[],"nenhum vídeo decorativo deve ser solicitado");
+   assert.equal((await page.request.get(url+"/motion/05-urban-transition.mp4")).status(),404);
+   console.log("Motion: navegação direta, status de carregamento e galeria removida; zero vídeos decorativos");
    await page.close();
   }
   for(const [width,height] of [[320,700],[360,740],[390,844],[412,915],[768,1024],[1024,768],[1366,768],[1440,900],[1920,1080],[390,420]]){

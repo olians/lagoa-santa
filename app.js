@@ -1,98 +1,3 @@
-// Decorative playback never gates catalogue or map readiness.
-const lagoMotion = (() => {
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const allowed = () => !reduced.matches && !navigator.connection?.saveData &&
-    navigator.onLine && !document.hidden;
-  const active = new Set();
-  function stopAll() { for (const stop of active) stop(); }
-  reduced.addEventListener("change", stopAll);
-  document.addEventListener("visibilitychange", stopAll);
-  window.addEventListener("pagehide", stopAll);
-
-  function play(host, name, file, rate, limit, repeat = false) {
-    if (!allowed() || !host) return () => {};
-    const layer = document.createElement("span");
-    layer.className = "lago-fx " + name;
-    layer.setAttribute("aria-hidden","true");
-    const video = document.createElement("video");
-    video.muted = true;
-    video.playsInline = true;
-    video.loop = repeat;
-    video.defaultPlaybackRate = video.playbackRate = rate;
-    layer.append(video);
-    host.prepend(layer);
-    const timer = limit && setTimeout(stop, limit);
-    function stop() {
-      if (!active.delete(stop)) return;
-      clearTimeout(timer);
-      video.onplaying = video.onerror = video.onended = null;
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-      layer.remove();
-    }
-    active.add(stop);
-    video.onplaying = () => layer.classList.add("playing");
-    video.onerror = video.onended = stop;
-    video.src = "./motion/" + file + ".mp4";
-    video.play().catch(stop);
-    return stop;
-  }
-
-  function opening() {
-    if (!allowed() || location.hash || location.search) return;
-    try { if (sessionStorage.getItem("lago:intro")) return; } catch {}
-    const stop = play(document.body,"lago-opening","bussola",3,3400);
-    const layer = document.querySelector(".lago-opening");
-    if (!layer) return;
-    const skip = document.createElement("button");
-    skip.type = "button";
-    skip.id = "skipLago";
-    skip.textContent = "Pular abertura";
-    skip.hidden = true;
-    layer.after(skip);
-    const events = new AbortController();
-    const dismiss = () => {
-      events.abort();
-      skip.remove();
-      stop();
-    };
-    const video = layer.firstChild;
-    video.addEventListener("playing", () => {
-      if (!layer.isConnected) return;
-      skip.hidden = false;
-      try { sessionStorage.setItem("lago:intro","1"); } catch {}
-    }, {once:true});
-    skip.onclick = dismiss;
-    layer.onclick = dismiss;
-    for (const type of ["keydown","wheel","pointerdown","touchstart"]) {
-      window.addEventListener(type, e => {
-        if (e.target !== skip && !layer.contains(e.target)) dismiss();
-      }, {capture:true, passive:true, signal:events.signal});
-    }
-    const observer = new MutationObserver(() => {
-      if (!layer.isConnected) { observer.disconnect(); dismiss(); }
-    });
-    observer.observe(document.body,{childList:true});
-  }
-  let stopTransition = () => {};
-  function navigate(next) {
-    const previous = document.body.dataset.screen;
-    if (!previous || previous === next) return;
-    stopTransition();
-    stopTransition = play(document.body,"lago-route","05-urban-transition",3,750);
-  }
-  function busy(host) {
-    let stop = () => {};
-    const timer = setTimeout(() => {
-      if (host?.isConnected && !host.hidden)
-        stop = play(host,"lago-pulse","02-lago-pulse",1,0,true);
-    },180);
-    return () => { clearTimeout(timer); stop(); };
-  }
-  return {opening,navigate,busy};
-})();
-lagoMotion.opening();
 async function readLocal(name) {
   const r=await fetch('./'+name);
   if(!r.ok)throw new Error(name);
@@ -101,8 +6,7 @@ async function readLocal(name) {
 async function boot(){
  const updateConnection=()=>{const status=document.getElementById("offlineStatus");if(status)status.hidden=navigator.onLine;};
   updateConnection();window.addEventListener("online",updateConnection);window.addEventListener("offline",updateConnection);
-  const done = lagoMotion.busy(document.getElementById("boot"));
-  const data=await readLocal("empresas.min.json").finally(done);
+  const data=await readLocal("empresas.min.json");
  const archived = new Map(data.filter(d=>d.oculto).map(d=>[d.id,d]));
  const consolidated = data.filter(d=>d.mesclado_em).map(d=>[d.id,d.mesclado_em]);
  data.splice(0,data.length,...data.filter(d=>!d.oculto));
@@ -422,7 +326,6 @@ function ensureMap(){
  if(mapPromise)return mapPromise;
  const container=$("map");container.classList.add("pending");
  $("mapLoading").hidden=false;$("mapLoading").textContent="Preparando mapa…";
- const finishMap = lagoMotion.busy($("mapLoading"));
  mapPromise=Promise.all([window.L?Promise.resolve():script("leaflet.js"),window.LagoaMapa?Promise.resolve():script("mapa.js"),mapStyle(),readLocal("limites_municipais.geojson")]).then(([, , ,boundary])=>{
   // A rapid return to the list must not initialise Leaflet in a zero-size container.
   if(!mapVisible()){mapPromise=null;return null;}
@@ -431,7 +334,7 @@ function ensureMap(){
   mapModule.invalidateSize({pan:false});mapModule.frame(true);mapModule.draw();mapNeedsFrame=false;
   applyRecordFocus();
   return mapModule;
- }).catch(()=>{mapPromise=null;$("mapLoading").hidden=false;$("mapLoading").textContent="Mapa indisponível · tentar novamente";say("A lista continua disponível. Tente abrir o mapa novamente.");return null;}).finally(finishMap);
+ }).catch(()=>{mapPromise=null;$("mapLoading").hidden=false;$("mapLoading").textContent="Mapa indisponível · tentar novamente";say("A lista continua disponível. Tente abrir o mapa novamente.");return null;});
  return mapPromise;
 }
 $("mapLoading").onclick=()=>ensureMap().then(m=>m?.loadBase());
@@ -547,7 +450,6 @@ function ideas() {
 let screen="home",manualMode=null,locationRequest=0,exploreContext=null,listPosition=0,mapNeedsFrame=true;
 function renderSurface(){
   const mode=LagoaInterface.viewportMode(innerWidth,screen,manualMode);
-  lagoMotion.navigate(screen);
   document.body.dataset.screen=screen;document.body.dataset.surface=mode;
     $("resultsHeading").textContent=only?"Favoritos":screen==="map"?"Locais no mapa":"Resultados";
     $("savedPrivacy").hidden=!only;
@@ -1333,60 +1235,3 @@ for (let modal of [$("box"), $("filters"),$("locationDialog")]) {
 
 }
 boot().catch(err=>{console.error("Guia indisponível",err);let el=document.getElementById("boot");if(!el){el=document.createElement("div");document.body.prepend(el);}el.id="boot";el.innerHTML='<p>Não foi possível carregar o guia. Confira a conexão.</p><button class="solid" id="retryBoot">Tentar novamente</button> <a href="./guia/">Consultar catálogo em páginas leves</a>';document.getElementById("retryBoot").onclick=()=>location.reload();});
-
-
-;(() => {
-  const byId = id => document.getElementById(id);
-  const cinema = byId("cinema"), film = byId("film"), clip = byId("clip");
-  const waves = byId("waves"), status = byId("filmStatus");
-  if (!cinema || !waves) return;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let visible = false;
-  function syncWaves() {
-    if (!visible || document.hidden || cinema.open || reduced.matches ||
-        navigator.connection?.saveData || !navigator.onLine) {
-      waves.pause();
-      return;
-    }
-    const src = clip.options[document.body.classList.contains("dark") ? 5 : 4].value;
-    if (waves.getAttribute("src") !== src) waves.src = src;
-    if (waves.currentTime < 4.5) waves.play().catch(() => {});
-  }
-  waves.ontimeupdate = () => { if (waves.currentTime >= 4.5) waves.pause(); };
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    syncWaves();
-  }).observe(waves);
-  new MutationObserver(syncWaves).observe(document.body,{attributes:true,attributeFilter:["class"]});
-  reduced.addEventListener("change",syncWaves);
-  document.addEventListener("visibilitychange",syncWaves);
-  window.addEventListener("online",syncWaves);
-
-  function playClip() {
-    film.classList.toggle("vertical",clip.selectedIndex === 0);
-    film.setAttribute("aria-label",clip.selectedOptions[0].text);
-    status.textContent = [3,7].includes(clip.selectedIndex) ? "Demonstração ilustrativa, sem interação." : "";
-    film.src = clip.value;
-    film.play().catch(() => {});
-  }
-  film.onerror = () => { status.textContent = "Vídeo indisponível. Verifique a conexão ou escolha outra animação."; };
-  byId("watchLago").onclick = () => {
-    cinema.showModal();
-    syncWaves();
-    playClip();
-  };
-  clip.onchange = playClip;
-  film.onended = () => {
-    if (!cinema.open || reduced.matches || navigator.connection?.saveData ||
-        clip.selectedIndex === clip.length - 1) return;
-    clip.selectedIndex++;
-    playClip();
-  };
-  byId("exitFilm").onclick = () => cinema.close();
-  cinema.onclose = () => {
-    film.pause();
-    film.removeAttribute("src");
-    film.load();
-    syncWaves();
-  };
-})();

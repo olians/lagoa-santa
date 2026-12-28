@@ -31,3 +31,11 @@ class LaunchReady(unittest.TestCase):
         report,_=analyse(records)
         self.assertEqual(report['sinais']['website_http']['fichas'],sum(x.get('website','').startswith('http://') for x in records if not x.get('oculto')))
         self.assertEqual(report['sinais']['confiabilidade_baixa']['fichas'],sum(x.get('confiabilidade')=='Baixa' for x in records if not x.get('oculto')))
+
+    def test_no_public_decorative_motion(self):
+        self.assertEqual(list((ROOT/'motion').glob('*')),[])
+        self.assertFalse(any(p.startswith('motion/') for p in paths()))
+        for name in ('index.html','app.js','app.css'):
+            text=(ROOT/name).read_text()
+            for marker in ('lagoMotion','lago-route','lago-fx','watchLago','skipLago','filmStatus','/motion/'):
+                self.assertNotIn(marker,text,name)
