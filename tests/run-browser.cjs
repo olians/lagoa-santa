@@ -11,11 +11,20 @@ for(const key of [...Object.keys(manifest.core),...Object.keys(manifest.extra)])
  if(key.startsWith('lago-run'))files.set(key,fs.readFileSync(key));
 manifest.core={'index.html':createHash('sha1').update('blob '+Buffer.byteLength(fixture)+'\0'+fixture).digest('hex'),
  'lago-run.css':manifest.core['lago-run.css'],'lago-run-loader.js':manifest.core['lago-run-loader.js']};
+for(const n of [1,2]){
+ const path='lago-run/audio/quest-'+n+'.mp3';
+ files.set(path,fs.readFileSync(path));
+}
 files.set('release.js','self.LS_RELEASE='+JSON.stringify(manifest));
 const server=http.createServer((req,res)=>{
  const name=req.url.slice(1)||'index.html';
  if(!files.has(name))return res.writeHead(404).end();
- res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.webp')?'image/webp':'text/html');
+ res.setHeader('Content-Type',name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.mp3')?'audio/mpeg':name.endsWith('.webp')?'image/webp':'text/html');
+ if(name.endsWith('.mp3')&&req.headers.range){
+   const bytes=files.get(name),start=Number(req.headers.range.split('=')[1].split('-')[0]);
+   res.writeHead(206,{'Accept-Ranges':'bytes','Content-Range':'bytes '+start+'-'+(bytes.length-1)+'/'+bytes.length,'Content-Length':bytes.length-start});
+   return res.end(bytes.subarray(start));
+ }
  res.end(files.get(name));
 });
 (async()=>{
@@ -25,10 +34,18 @@ const server=http.createServer((req,res)=>{
  const page=await browser.newPage({hasTouch:true});
  page.setDefaultTimeout(5000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{
+   const AudioClass=window.Audio;
+   window.Audio=class extends AudioClass{constructor(){super();window.song=this;}};
+   window.cues=[];
+   const start=AudioBufferSourceNode.prototype.start;
+   AudioBufferSourceNode.prototype.start=function(...args){window.cues.push(args[1]);return start.apply(this,args);};
+ });
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.evaluate(async()=>{await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;});
  await page.reload();
  await page.locator('#lrOpen').tap();await page.waitForSelector('#lrStart:enabled');
+ assert(await page.evaluate(()=>!window.song.src));
  for(const width of [320,360,390,768,1366]){
    await page.setViewportSize({width,height:700});
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.lr-top').scrollWidth<=innerWidth));
@@ -37,9 +54,32 @@ const server=http.createServer((req,res)=>{
    await page.locator('#lrPause').tap();
    if(process.env.SHOTS)await page.screenshot({path:'width-'+width+'.png'});
  }
+ await page.waitForFunction(()=>window.song.readyState>=2);
+ assert(await page.evaluate(()=>window.song.paused));
+ await page.locator('#lrStart').tap();
+ await page.waitForFunction(()=>window.song.currentTime>0);
+ await page.locator('#lrMusic').tap();
+ assert(await page.evaluate(()=>window.song.paused));
+ await page.locator('#lrMusic').tap();
+ await page.evaluate(()=>{window.song.currentTime=window.song.duration-.25;});
+
+ await page.waitForFunction(()=>window.song.src.endsWith('quest-2.mp3')&&window.song.currentTime>0);
+ await page.locator('#lrJump').tap();
+ await page.waitForFunction(()=>window.cues.includes(0));
+ await page.waitForFunction(()=>window.cues.includes(.9),null,{timeout:15000});
+ assert(await page.evaluate(()=>window.song.paused&&window.cues.includes(.6)&&window.cues.includes(.4)));
+ await page.locator('#lrEffects').tap();
+ await page.locator('#lrMusic').tap();
+ await page.locator('#lrStart').tap();
+ assert(await page.evaluate(()=>window.song.paused));
+ await page.locator('#lrPause').tap();
+ await page.locator('#lrEffects').tap();await page.locator('#lrMusic').tap();
+ console.log('Audio cues, mute, track switch and pause OK');
  await page.context().setOffline(true);await page.reload();
  await page.locator('#lrOpen').tap();await page.locator('#lrStart').tap();
  await page.waitForFunction(()=>Number(document.querySelector('#lrScore').textContent)>0);
+ await page.locator('#lrClose').tap();
+ assert(await page.evaluate(()=>window.song.paused));
  assert.deepEqual(errors,[]);
  console.log('Touch, resize, offline replay OK');
  // Exercise the real Canvas compositor with a synthetic second scenery.

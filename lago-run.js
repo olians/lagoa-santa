@@ -31,6 +31,105 @@
     im.src='./lago-run/assets/'+name+'.webp';
   });
   const readBest = ()=>{try { return clamp(Number(localStorage.getItem(KEY))||0,0,999999999); } catch { return 0; }};
+  // Music streams from a single media element. Only the short effects bank
+  // is decoded into memory. Failure of either path must never block a run.
+  function createSound(root,playing){
+    const silent={start(){},stop(){},effect(){},finish(){}};
+    if(!window.Audio||!document.createElement)return silent;
+    const base='./lago-run/audio/';
+    const cues={jump:[0,.35],coin:[.4,.15],impact:[.6,.25],over:[.9,1.43]};
+    const music=new window.Audio();
+    music.preload='none';
+    music.volume=.46;
+    const active=new Set();
+    let context,bank,pending,track=1,idle;
+    function option(id,label){
+      const button=document.createElement('button');
+      const key='lago-run:'+id;
+      button.type='button';button.id=id;
+      let on=true;
+      try{on=localStorage.getItem(key)!=='off';}catch{}
+      function render(){
+        button.setAttribute('aria-pressed',String(on));
+        button.setAttribute('aria-label',label);
+        button.textContent=label+(on?' ✓':' ×');
+      }
+      render();
+      button.addEventListener('click',()=>{
+        on=!on;render();
+        try{localStorage.setItem(key,on?'on':'off');}catch{}
+        if(!on){
+          if(id==='lrMusic')music.pause();else cancelEffects();
+        }else if(playing())start();
+        else if(id==='lrEffects'){unlock(false);loadBank();}
+        if(playing())root.querySelector('#lrCanvas').focus({preventScroll:true});
+      });
+      root.querySelector('.lr-actions').append(button);
+      return ()=>on;
+    }
+    const wantsMusic=option('lrMusic','Música');
+    const wantsFX=option('lrEffects','Efeitos');
+    function unlock(resume=true){
+      try{
+        const AudioEngine=window.AudioContext||window.webkitAudioContext;
+        if(!context&&AudioEngine){
+          context=new AudioEngine({latencyHint:'interactive'});
+          const gain=context.createGain();gain.gain.value=.46;
+          gain.connect(context.destination);
+          context.createMediaElementSource(music).connect(gain);
+          music.volume=1;
+        }
+        if(context&&resume&&context.state!=='running')context.resume().catch(()=>{});
+        if(context&&!resume)context.suspend().catch(()=>{});
+      }catch{/* Native media playback remains available. */}
+    }
+    function loadBank(){
+      if(!context||bank||pending||!wantsFX())return;
+      pending=fetch(base+'fx.mp3').then(r=>{
+        if(!r.ok)throw Error('audio');
+        return r.arrayBuffer();
+      }).then(data=>context.decodeAudioData(data)).then(buffer=>{bank=buffer;})
+        .catch(()=>{}).finally(()=>{pending=null;});
+    }
+    function cancelEffects(){
+      for(const source of active)source.stop();
+      active.clear();
+    }
+    function effect(name,delay=0){
+      if(!bank||!wantsFX()||context.state!=='running')return;
+      const [offset,duration]=cues[name];
+      const source=context.createBufferSource();
+      source.buffer=bank;source.connect(context.destination);
+      source.onended=()=>{source.disconnect();active.delete(source);};
+      active.add(source);
+      source.start(context.currentTime+delay,offset,duration);
+    }
+    function start(){
+      clearTimeout(idle);
+      if(!playing()||(!wantsMusic()&&!wantsFX()))return;
+      unlock();loadBank();
+      if(!wantsMusic())return;
+      if(!music.src||music.error)music.src=base+'quest-'+track+'.mp3';
+      music.play().catch(()=>{});
+    }
+    music.addEventListener('ended',()=>{
+      track=3-track;
+      music.removeAttribute('src');
+      if(playing()&&wantsMusic())start();
+    });
+    function stop(){
+      music.pause();cancelEffects();
+      clearTimeout(idle);
+      if(context)idle=setTimeout(()=>{
+        if(!playing()&&context.state==='running')context.suspend().catch(()=>{});
+      },1800);
+    }
+    function finish(){stop();effect('impact');effect('over',.19);}
+    // Decode the small bank when the player opens the panel. No music
+    // request and no audible playback before the first user start.
+    if(wantsFX()){unlock(false);loadBank();}
+    return {start,stop,effect,finish};
+  }
   let game;
   async function mount(root) {
     if(game)return;
@@ -44,6 +143,7 @@
     let state='ready',character='alfredo',best=readBest(),coins=0,score=0,distance=0,elapsed=0;
     let width=320,scale=1,raf=0,last=0,spawn=0,vertical=0,vy=0,crashAt=0;
     let obstacles=[],collectibles=[],particles=[];
+    const sound=createSound(root,()=>state==='running'&&isVisible());
     function saveBest(){
       if(score<=best)return;
       best=score;
@@ -89,14 +189,15 @@
     function begin(){
       if(state==='running'||panel.hidden||!isVisible())return;
       if(state!=='paused'){stopLoop();reset();}
-      state='running';controls();canvas.tabIndex=0;canvas.focus({preventScroll:true});schedule();
+      state='running';sound.stop();sound.start();controls();canvas.tabIndex=0;canvas.focus({preventScroll:true});schedule();
     }
     function doPause(){
+      sound.stop();
       if(state!=='running'){stopLoop();return;}
       state='paused';stopLoop();saveBest();controls();banner('Pausado · continue quando quiser');draw();
     }
     function finish(){
-      state='over';crashAt=0;vy=0;saveBest();controls();
+      state='over';sound.finish();crashAt=0;vy=0;saveBest();controls();
       banner('Fim da corrida! '+coins+' moedas · '+score+' pontos');
       start.focus({preventScroll:true});
     }
@@ -104,7 +205,7 @@
       if(state==='running'||state==='paused')return;
       character=name;$('lrAlfredo').setAttribute('aria-pressed',String(name==='alfredo'));
       $('lrCapi').setAttribute('aria-pressed',String(name==='capi'));
-      if(state==='over'){stopLoop();state='ready';vertical=vy=prep=land=0;obstacles=[];collectibles=[];particles=[];controls();}
+      if(state==='over'){sound.stop();stopLoop();state='ready';vertical=vy=prep=land=0;obstacles=[];collectibles=[];particles=[];controls();}
       if(state==='ready')banner('Pronto, '+(name==='alfredo'?'Alfredo':'Capi')+'?');
       draw();
     }
@@ -168,7 +269,7 @@
       buffer=Math.max(0,buffer-dt);
       if(prep>0){
         prep=Math.max(0,prep-dt);
-        if(prep<1e-7){prep=0;vy=V0;}
+        if(prep<1e-7){prep=0;vy=V0;sound.effect('jump');}
       }
       if(vertical||vy){
         vertical+=vy*dt-GRAVITY*dt*dt/2;
@@ -193,7 +294,7 @@
       for(const c of collectibles){
         c.x-=dx;
         if(!c.taken&&hit.some(b=>overlap(b,c))){
-          c.taken=true;coins++;
+          c.taken=true;coins++;sound.effect('coin');
           if(!reduce.matches)particles.push({x:c.x,y:c.y,t:0});
         }
       }
