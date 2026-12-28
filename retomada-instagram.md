@@ -1,12 +1,8 @@
 # Pesquisa de Instagram das 200 fichas
 
-Em 27/12/2026, nova busca das 136 pendências por nomes alternativos, parceiros e canais institucionais. Quatro vínculos com logomarcas dos sites oficiais. Total de 68 fichas com perfil e imagem e 132 em revisão. Conferir perfis específicos de unidades quando disponíveis.
+Em 27/12/2026, nova consulta das 132 fichas com cruzamento de guias locais, páginas comerciais e endereços. Dos 200 registros, 72 têm perfil e imagem, 4 têm somente Instagram e 124 aguardam confirmação do perfil. Próxima revisão de fotos nas quatro fichas abaixo. Não presumir encerramento por falta de perfil.
 
-**Retomar por Marble Factory** e seguir a primeira lista. Depois revisar a segunda, conferindo cidade, segmento, endereço ou contato. Em especial, conferir a unidade de Líder Pedras. O perfil de vagas do Mercadão Internacional não identifica o atendimento da loja. Uma busca sem resultado não comprova encerramento.
-
-Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade atual. Usar a foto real de cada perfil confirmado, incluir o arquivo no cache e conferir se o botão e o selo funcionam no celular e sem internet.
-
-## Primeira fila em revisão (55)
+## Primeira fila em revisão (50)
 
 - [Marble Factory](https://olians.github.io/lagoa-santa/#id=edc8ddcd-b574-454e-bac3-2d1b899a72b7) — Indústria e logística
 - [Marina Barros Estética Avançada](https://olians.github.io/lagoa-santa/#id=47fc0da6-3141-403e-8ce8-1bc4768a03ca) — Beleza e estética
@@ -26,7 +22,6 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Ótica Alto Grau](https://olians.github.io/lagoa-santa/#id=77e27a55-4153-429f-a91b-4cd4001ab27a) — Saúde e bem-estar
 - [Ótica Luzia](https://olians.github.io/lagoa-santa/#id=a6a39c71-156f-4a57-833f-f5f97e397a9f) — Saúde e bem-estar
 - [Planeta Animal](https://olians.github.io/lagoa-santa/#id=5e71cc4e-26bf-4aac-967a-5a55c8cada79) — Mercado pet
-- [Planett Place](https://olians.github.io/lagoa-santa/#id=e2883e40-a4dd-4d88-9937-3ffecf0c6eb5) — Tecnologia e comunicação
 - [Posto Boca do Rancho](https://olians.github.io/lagoa-santa/#id=064ee087-94d2-41fe-b3da-9ec0df226780) — Automotivo
 - [Posto Preferido](https://olians.github.io/lagoa-santa/#id=f76a719d-625d-46c8-937a-f88e8bb55112) — Automotivo
 - [Presenca Modas](https://olians.github.io/lagoa-santa/#id=2097620b-bfd7-45d0-995b-d4c319a0a957) — Moda e varejo
@@ -51,20 +46,16 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [The Monsters Suplementos (Centro)](https://olians.github.io/lagoa-santa/#id=e29c9078-6e1c-4179-a598-fb1fdb6f0e8c) — Saúde e bem-estar
 - [The Monsters Suplementos - (Vila Maria)](https://olians.github.io/lagoa-santa/#id=f5a8f11d-3103-4227-9a08-325b4e4eced4) — Saúde e bem-estar
 - [Treinamento Funcional Leonardo Bretas](https://olians.github.io/lagoa-santa/#id=22d0eb18-c5dd-4420-a142-236578b7fde1) — Turismo e lazer
-- [UltraScan Medicina Diagnóstica](https://olians.github.io/lagoa-santa/#id=b2ae7171-7998-49d4-9c2d-1eeee50e446d) — Saúde e bem-estar
-- [Uni Duni Tê - Lagoa Santa](https://olians.github.io/lagoa-santa/#id=d6664e24-4347-49aa-ad32-33c127747f74) — Moda e varejo
 - [Unique Fitness](https://olians.github.io/lagoa-santa/#id=376c29a8-a771-4600-b0fc-5b71b856f03b) — Saúde e bem-estar
 - [Universo dos Pets](https://olians.github.io/lagoa-santa/#id=a62395ed-b9ae-4856-b3b9-915aedc0db72) — Mercado pet
 - [Utopia Barbearia](https://olians.github.io/lagoa-santa/#id=c3e82c40-8e75-4d5b-bd65-c0104d2314a9) — Beleza e estética
 - [Vera de Oliveira](https://olians.github.io/lagoa-santa/#id=ecc03080-ce49-4dde-a727-8f5c2d72c95c) — Beleza e estética
-- [Victor Dzenk](https://olians.github.io/lagoa-santa/#id=665d30ae-7c07-4edd-886b-3118814b6853) — Moda e varejo
 - [Vidracaria Vidro Pecas](https://olians.github.io/lagoa-santa/#id=489cccea-162a-45d4-9af6-fa23149a8598) — Construção e manutenção
 - [Vila Rustica](https://olians.github.io/lagoa-santa/#id=854a498b-d534-4b1c-a906-cb3fe5ab1334) — Moda e varejo
 - [Viviane Leite Calcados](https://olians.github.io/lagoa-santa/#id=00b753c3-1ab1-4d53-b6cc-dddb28eac79b) — Moda e varejo
 - [WP Vidros](https://olians.github.io/lagoa-santa/#id=50c9c874-2e15-4a30-8642-63235ef7a8ea) — Construção e manutenção
-- [Zactec](https://olians.github.io/lagoa-santa/#id=22cad114-b127-4bf2-8484-d1b045e4d205) — Tecnologia e comunicação
 
-## Segunda fila em revisão (77)
+## Segunda fila em revisão (74)
 
 - [A Criativa](https://olians.github.io/lagoa-santa/#id=cdc5e1ad-7235-4694-80ca-1156cc048cfd) — Pequenos empreendedores
 - [A Fonte Chopp](https://olians.github.io/lagoa-santa/#id=e20acc4a-6f71-4b18-ab0c-d2938be694f9) — Comércio essencial
@@ -113,7 +104,6 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Escola Ninho](https://olians.github.io/lagoa-santa/#id=74d7b46f-d063-4e4d-b021-fb29adb16e79) — Educação
 - [Espaço Fest Joia Rara](https://olians.github.io/lagoa-santa/#id=9c8551a7-5b78-45f4-b27b-0001c2c6297a) — Turismo e lazer
 - [Espaco Odontologico Lagoa Santa](https://olians.github.io/lagoa-santa/#id=c8559b34-6598-4372-8c7b-b569266818e2) — Saúde e bem-estar
-- [Fazenda Store](https://olians.github.io/lagoa-santa/#id=b34578b8-a046-49d8-8d32-09ffcde768a8) — Comércio essencial
 - [FERSOÁ Núcleo de Beleza](https://olians.github.io/lagoa-santa/#id=d45e8207-0893-42af-a807-4a966af7818a) — Beleza e estética
 - [Fonseca Amaral Advogados](https://olians.github.io/lagoa-santa/#id=ce476821-d122-427f-91f7-8dad8cbf4699) — Serviços profissionais
 - [FS Diesel Oficina Mecânica](https://olians.github.io/lagoa-santa/#id=e8aacebe-18f5-47cc-97f3-71e8b76d4274) — Automotivo
@@ -132,11 +122,9 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [JRN Tintas](https://olians.github.io/lagoa-santa/#id=7c8c66b1-883a-4934-974d-ad02fa8563e2) — Construção e manutenção
 - [Kaboom Festas](https://olians.github.io/lagoa-santa/#id=d680c0e0-552d-4d16-ab96-9f81439c210a) — Turismo e lazer
 - [Km Calcados](https://olians.github.io/lagoa-santa/#id=fe10354d-cf0d-4b0d-a516-920118e1ff70) — Moda e varejo
-- [Lagoa AutomÓVeis Multimarcas Novos E Seminovos.](https://olians.github.io/lagoa-santa/#id=d811e320-d244-484c-9e42-84bacf66a999) — Automotivo
 - [Lagoa Digital Comunicacao Visual](https://olians.github.io/lagoa-santa/#id=beb0dfa2-41e2-4e19-924b-11b1185e5452) — Serviços profissionais
 - [Lagoa Imóveis](https://olians.github.io/lagoa-santa/#id=e418d672-6af9-4eec-965b-1910fbb5ad90) — Serviços profissionais
 - [Laguna Mall](https://olians.github.io/lagoa-santa/#id=546c9dda-b14a-4789-ad6f-faef4ce2fb0d) — Moda e varejo
-- [Legrand Lagoa Santa](https://olians.github.io/lagoa-santa/#id=7636b459-34b5-44b5-908d-ee1b3321f4ca) — Turismo e lazer
 - [Licencia Soluções Ambientais](https://olians.github.io/lagoa-santa/#id=085be2b8-9b4c-49ae-81d7-22d93a7137f5) — Serviços profissionais
 - [Lider Pedras Lagoa Santa](https://olians.github.io/lagoa-santa/#id=d79e9256-8e35-4cf1-9a07-778dad781269) — Indústria e logística
 - [LUX Indústria e Comércio de Materiais Elétricos](https://olians.github.io/lagoa-santa/#id=d6d3b161-99a6-4819-930d-1332dfa6ffab) — Indústria e logística
@@ -144,7 +132,19 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Madeireira da Cidade](https://olians.github.io/lagoa-santa/#id=8d03b503-c8a3-482b-9802-1938f4a69b34) — Construção e manutenção
 - [Madeireira Vila Real](https://olians.github.io/lagoa-santa/#id=4a4cae29-73aa-4232-8599-cdaa98d480a6) — Construção e manutenção
 
-## Publicadas nesta etapa (68)
+## Instagram identificado, imagem pendente (4)
+
+- [Planett Place](https://olians.github.io/lagoa-santa/#id=e2883e40-a4dd-4d88-9937-3ffecf0c6eb5) — Tecnologia e comunicação · [@planettplace](https://www.instagram.com/planettplace/) · Foto pendente
+- [UltraScan Medicina Diagnóstica](https://olians.github.io/lagoa-santa/#id=b2ae7171-7998-49d4-9c2d-1eeee50e446d) — Saúde e bem-estar · [@ultrascan.mg](https://www.instagram.com/ultrascan.mg/) · Foto pendente
+- [Uni Duni Tê - Lagoa Santa](https://olians.github.io/lagoa-santa/#id=d6664e24-4347-49aa-ad32-33c127747f74) — Moda e varejo · [@unidunite_ls](https://www.instagram.com/unidunite_ls/) · Foto pendente
+- [Lagoa AutomÓVeis Multimarcas Novos E Seminovos.](https://olians.github.io/lagoa-santa/#id=d811e320-d244-484c-9e42-84bacf66a999) — Automotivo · [@lagoaautomoveis](https://www.instagram.com/lagoaautomoveis/) · Foto pendente
+
+## Publicadas nesta etapa (72)
+
+- [Victor Dzenk](https://olians.github.io/lagoa-santa/#id=665d30ae-7c07-4edd-886b-3118814b6853) — Moda e varejo · [@victordzenkoficial](https://www.instagram.com/victordzenkoficial/) · Imagem do perfil comercial no Linktree
+- [Zactec](https://olians.github.io/lagoa-santa/#id=22cad114-b127-4bf2-8484-d1b045e4d205) — Tecnologia e comunicação · [@zactec.com.br](https://www.instagram.com/zactec.com.br/) · Logomarca do site comercial
+- [Fazenda Store](https://olians.github.io/lagoa-santa/#id=b34578b8-a046-49d8-8d32-09ffcde768a8) — Comércio essencial · [@fazendastore](https://www.instagram.com/fazendastore/) · Logomarca do site comercial
+- [Legrand Lagoa Santa](https://olians.github.io/lagoa-santa/#id=7636b459-34b5-44b5-908d-ee1b3321f4ca) — Turismo e lazer · [@legrandeventos](https://www.instagram.com/legrandeventos/) · Imagem do perfil comercial no Linktree
 
 - [SICREDI - Lagoa Santa](https://olians.github.io/lagoa-santa/#id=f5c2c393-a9c2-4169-a4cb-cd451362e9e6) — Serviços profissionais · [@sicredi](https://www.instagram.com/sicredi/) · Instagram institucional da rede, compartilhado entre unidades · Logomarca do site institucional
 - [Universidade Cruzeiro do Sul - Polo Lagoa Santa](https://olians.github.io/lagoa-santa/#id=f98a733d-051e-450d-8af8-50d42c94caf7) — Educação · [@acruzeirodosul](https://www.instagram.com/acruzeirodosul/) · Instagram institucional da rede, compartilhado entre unidades · Logomarca do site institucional
