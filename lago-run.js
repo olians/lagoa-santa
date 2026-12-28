@@ -3,14 +3,18 @@
   'use strict';
   const HEIGHT = 144, GROUND = 132, KEY = 'lago-run:record:v1';
   const PHASES = ['day','sunset','night','dawn'];
-  // Each scenery shares the track and ground coordinates. Add a panorama
-  // here for future tourist attractions; its art ends at the continuous verge.
+  // World distance controls the loop. All stages share one simulation.
   const SCENES = [
-    {id:'orla',name:'Orla da Lagoa Central',type:'lake',horizon:'background-horizon',water:'background-lake',length:5400}
+    {id:'orla',name:'Orla da Lagoa Central',length:2700},
+    {id:'lapinha',name:'Gruta da Lapinha',length:2700},
+    {id:'sumidouro',name:'Sumidouro',length:2700}
   ];
+  const EXTRA=['lapinha-porta','lapinha-cave','lapinha-piso','lapinha-teto',
+    'sumidouro-mirante','sumidouro-horizon','sumidouro-lake','sumidouro-ground',
+    'sumidouro-vegetation','sumidouro-sky'];
   const SHORE = 82, VERGE = 114, PATH_EDGE = 120;
   const NAMES = [...new Set(['background-sky','background-vegetation','background-ground',
-    ...SCENES.flatMap(scene=>scene.type==='lake'?[scene.horizon,scene.water]:[scene.panorama]),
+    'background-horizon','background-lake',
     'alfredo-sprites','capi-sprites','coin-sprites','environment-assets'])];
   // Scene selection stays independent of the day/night cycle and gameplay.
   function sceneryAt(distance,scenes=SCENES){
@@ -18,7 +22,7 @@
     let position=((distance%total)+total)%total;
     for(let i=0;i<scenes.length;i++){
       const scene=scenes[i];
-      if(position<scene.length)return {scene,next:scenes[(i+1)%scenes.length],
+      if(position<scene.length)return {scene,position,next:scenes[(i+1)%scenes.length],
         blend:scenes.length>1?Math.max(0,(position-(scene.length-320))/320):0};
       position-=scene.length;
     }
@@ -303,21 +307,21 @@
       while(particles.length&&particles[0].t>=.48)particles.shift();
       score=Math.floor(distance/12)+coins*25;
     }
-    function shadow(x,y,r,a){
+    function shadow(x,y,r,a,ctxOverride=ctx){
       if(!a)return;
-      ctx.fillStyle='rgba(32,27,32,'+a+')';
-      ctx.beginPath();ctx.ellipse(x,y,r,Math.max(1,r*.105),0,0,Math.PI*2);ctx.fill();
+      ctxOverride.fillStyle='rgba(32,27,32,'+a+')';
+      ctxOverride.beginPath();ctxOverride.ellipse(x,y,r,Math.max(1,r*.105),0,0,Math.PI*2);ctxOverride.fill();
     }
-    function prop(id,x,k){
+    function prop(id,x,k,ctxOverride=ctx){
       const p=props[id],w=p.size*k,h=p.h*w/p.w,y=p.base;
-      shadow(x+w/2,y,w*.48,p.shadow);
-      ctx.drawImage(images['environment-assets'],p.sx,p.sy,p.w,p.h,x,y-h,w,h);
+      shadow(x+w/2,y,w*.48,p.shadow,ctxOverride);
+      ctxOverride.drawImage(images['environment-assets'],p.sx,p.sy,p.w,p.h,x,y-h,w,h);
     }
-    function glow(x,y,r,rgb){
-      const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    function glow(x,y,r,rgb,ctxOverride=ctx){
+      const g=ctxOverride.createRadialGradient(x,y,0,x,y,r);
       if(!g)return;
       g.addColorStop(0,'rgba('+rgb+',1)');g.addColorStop(.23,'rgba('+rgb+',.52)');
-      g.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+      g.addColorStop(1,'rgba('+rgb+',0)');ctxOverride.fillStyle=g;ctxOverride.fillRect(x-r,y-r,r*2,r*2);
     }
     // Crops are expressed in pixels of the optimized original atlas.
     // The old vegetation image contains distant peninsulas: use ONLY
@@ -345,18 +349,39 @@
     const sky=surface(images['background-sky'],[0,0,1024,256],88);
     const verge=surface(images['background-vegetation'],[344,168,332,44],28);
     const pavement=surface(images['background-ground'],[0,215,1024,41],72);
-    const sceneryLayers=new Map(SCENES.map(scene=>[scene.id,scene.type==='lake'?{
-      // The far bank ends on one continuous horizon; clip its peninsulas.
-      horizon:surface(images[scene.horizon],[0,0,1024,146],72),
-      water:surface(images[scene.water],[0,149,1024,52],72)
-    }:{panorama:surface(images[scene.panorama],[0,0,1024,256],72)}]));
-    // Allocate the transition buffer only when the route has multiple scenes.
-    const transition=SCENES.length>1&&document.createElement?document.createElement('canvas'):null;
-    function paintLandscape(target,scene,mix,x,visibility){
-      const layers=sceneryLayers.get(scene.id);
-      if(scene.type==='lake'){
-        // Water under the continuous distant shoreline and the near verge.
-        // Extending the opaque water down to the grass removes the sky gap.
+    const sceneryLayers=new Map([['orla',{
+      horizon:surface(images['background-horizon'],[0,0,1024,146],72),
+      water:surface(images['background-lake'],[0,149,1024,52],72)
+    }]]);
+    // Additional art is optional. Never block the first frame or audio on it.
+    let loading;
+    function prepareRoute(){
+      if(loading||sceneryLayers.size===3)return;
+      loading=Promise.all(EXTRA.map(load)).then(entries=>{
+        const art=Object.fromEntries(entries);
+        const strip=(key,y,h,seam=72)=>surface(art[key],[0,y,1024,h],seam);
+        const cave={
+          landmark:strip('lapinha-porta',0,254,0),
+          wall:strip('lapinha-cave',0,217,96),
+          roof:strip('lapinha-teto',0,110,80),
+          floor:strip('lapinha-piso',210,46)
+        };
+        const park={
+          landmark:strip('sumidouro-mirante',0,256,0),
+          sky:strip('sumidouro-sky',0,256),
+          hills:strip('sumidouro-horizon',0,146),
+          lake:strip('sumidouro-lake',138,76),
+          trees:strip('sumidouro-vegetation',0,231,74),
+          floor:strip('sumidouro-ground',193,63)
+        };
+        sceneryLayers.set('lapinha',cave);
+        sceneryLayers.set('sumidouro',park);
+      }).catch(()=>{loading=null;});
+    }
+    const transition=document.createElement?document.createElement('canvas'):null;
+    function paintLandscape(target,stage,position,mix,x,visibility,night){
+      const layers=sceneryLayers.get(stage.id)||sceneryLayers.get('orla');
+      if(layers.water){
         tile(target,layers.water,.24,SHORE-.5,PATH_EDGE-SHORE+1,536);
         tile(target,layers.horizon,.13,0,SHORE+.3,536);
         target.fillStyle='rgba('+mix[0]+',.25)';
@@ -366,30 +391,65 @@
           const w=5+i*1.5;
           target.fillRect(x-w/2+Math.sin(i*32+(reduce.matches?0:elapsed*2))*5,85+i*2,w,1);
         }
-      }else{
-        // A dry-land panorama uses transparent sky and extends to the
-        // near verge. Its separate layer keeps the track unobstructed.
-        tile(target,layers.panorama,.16,0,PATH_EDGE,536);
+        drawVerge(target);
+        for(const {id,x:px,k} of decorations()){
+          prop(id,px,k,target);
+          if(id===7&&night>.01){
+            target.save();target.globalAlpha=night;
+            glow(px+5.5*k,props[id].base-49.5*k,20,'255,212,128',target);target.restore();
+          }
+        }
+        return;
       }
+      // The gate and overlook lead into their own landscapes. Pan from
+      // local stage coordinates so each visit starts at the landmark.
+      const intro=1-smooth((position-420)/360);
+      if(intro<1){
+        if(layers.wall){
+          tile(target,layers.wall,.17,0,124,532);
+          tile(target,layers.roof,.34,0,47,480);
+        }else{
+          target.save();target.globalAlpha=.23*(1-night);
+          tile(target,layers.sky,.05,0,144,536);target.restore();
+          tile(target,layers.hills,.105,0,79,520);
+          tile(target,layers.lake,.22,78,48,520);
+          tile(target,layers.trees,.48,0,126,520);
+        }
+      }
+      if(intro>0){
+        const span=width>620?width/Math.ceil(width/620):Math.max(width,510);
+        const pan=Math.max(0,span-width)*(reduce.matches?.5:.12+.76*clamp((position+320)/1100,0,1));
+        target.save();target.globalAlpha=intro;
+        for(let left=-pan;left<width;left+=span){
+          target.drawImage(layers.landmark.im,...layers.landmark.source,left,0,span+.5,128);
+        }
+        const tint=target.createLinearGradient(0,0,0,80);
+        if(tint){
+          tint.addColorStop(0,'rgba(9,18,54,'+night*.69+')');
+          tint.addColorStop(1,'rgba(9,18,54,0)');
+          target.fillStyle=tint;target.fillRect(0,0,width,80);
+        }
+        target.restore();
+      }
+      if(layers.wall)tile(target,layers.floor,1,116,28,536);
+      else tile(target,layers.floor,1,104,40,536);
     }
-    function landscape(mix,x,visibility){
-      const {scene,next,blend}=sceneryAt(distance);
-      if(!transition||!blend){paintLandscape(ctx,scene,mix,x,visibility);return;}
-      // Draw the two backgrounds over the same sky before blending them,
-      // so transparent mountain silhouettes never leave ghosts or gaps.
+    function landscape(mix,x,visibility,night){
+      const {scene,next,blend,position}=sceneryAt(distance);
+      const paint=(target,s,d)=>paintLandscape(target,s,d,mix,x,visibility,night);
+      if(!transition||!blend){paint(ctx,scene,position);return;}
       const w=canvas.width,h=canvas.height;
       if(transition.width!==w||transition.height!==h){transition.width=w;transition.height=h;}
       const layer=transition.getContext('2d');
-      layer.setTransform(1,0,0,1,0,0);layer.clearRect(0,0,w,h);
+      layer.setTransform(1,0,0,1,0,0);
       layer.drawImage(canvas,0,0);
       layer.setTransform(scale,0,0,scale,0,0);
-      paintLandscape(ctx,scene,mix,x,visibility);
-      paintLandscape(layer,next,mix,x,visibility);
+      paint(ctx,scene,position);paint(layer,next,position-scene.length);
       ctx.save();ctx.globalAlpha=smooth(blend);ctx.drawImage(transition,0,0,width,HEIGHT);ctx.restore();
     }
     // A physical strip of grass/soil connects water and sidewalk. Props
     // have a shared base on this strip and scroll at the same rate as it.
-    function drawVerge(){
+    function drawVerge(ctx){
       ctx.fillStyle='#858d48';ctx.fillRect(0,VERGE,width,PATH_EDGE-VERGE+1);
       tile(ctx,verge,reduce.matches?0:1,PATH_EDGE-24,24.5,171);
       tile(ctx,pavement,1,PATH_EDGE,HEIGHT-PATH_EDGE,536);
@@ -431,13 +491,7 @@
       ctx.restore();
       ctx.save();ctx.globalAlpha=visibility;glow(x,y,29,mix[2]);ctx.fillStyle=moon?'#f1f6ff':'#fff2b8';
       ctx.beginPath();ctx.arc(x,y,moon?7:10,0,Math.PI*2);ctx.fill();ctx.restore();
-      landscape(mix,x,visibility);
-      drawVerge();
-      const lamps=[];
-      for(const {id,x:px,k} of decorations()){
-        prop(id,px,k);
-        if(id===7&&night>.01)lamps.push([px+5.5*k,props[id].base-49.5*k]);
-      }
+      landscape(mix,x,visibility,night);
       ctx.fillStyle='rgba(254,131,66,'+warm*(u<2?.23:.08)+')';ctx.fillRect(0,0,width,HEIGHT);
       const shade=ctx.createLinearGradient(0,0,0,74);
       if(shade){
@@ -445,9 +499,6 @@
         shade.addColorStop(1,'rgba(12,25,68,'+night*.53+')');
         ctx.fillStyle=shade;ctx.fillRect(0,0,width,HEIGHT);
       }
-      ctx.save();ctx.globalAlpha=night;
-      for(const [lx,ly] of lamps)glow(lx,ly,18,'255,212,128');
-      ctx.restore();
       return night;
     }
     function frame(im,col,row,cw,ch,x,y,w,h){ctx.drawImage(im,col*cw,row*ch,cw,ch,x,y,w,h);}
@@ -514,7 +565,7 @@
         if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});
       });
     }
-    function openGame(){scores();resize();controls();if(state==='ready')banner('Escolha seu personagem e comece');}
+    function openGame(){prepareRoute();scores();resize();controls();if(state==='ready')banner('Escolha seu personagem e comece');}
     start.addEventListener('click',begin);jump.addEventListener('pointerdown',e=>{if(e.button===0)leap();});jump.addEventListener('click',e=>{if(!e.detail)leap();canvas.focus({preventScroll:true});});
     pause.addEventListener('click',()=>{doPause();start.focus({preventScroll:true});});
     canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;leap();});
