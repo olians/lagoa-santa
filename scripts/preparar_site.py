@@ -5,7 +5,9 @@ from pathlib import Path
 from gerar_publicacao import ROOT
 def paths(root=ROOT):
     release=json.loads((root/"release.js").read_text(encoding="utf-8").split("self.LS_RELEASE=",1)[1].rstrip(";\n"))
-    return sorted(set(release["core"])|set(release["extra"])|{".nojekyll","404.html","robots.txt","sitemap.xml","sw.js","release.js"})
+    # Music uses native HTTP range requests outside the worker cache.
+    streams={"lago-run/audio/quest-1.mp3","lago-run/audio/quest-2.mp3"}
+    return sorted(streams|set(release["core"])|set(release["extra"])|{".nojekyll","404.html","robots.txt","sitemap.xml","sw.js","release.js"})
 def prepare(root,destination):
     root=root.resolve();destination=destination.resolve()
     if destination.exists():raise FileExistsError("O destino deve ser novo.")
