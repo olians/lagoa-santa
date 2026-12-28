@@ -281,6 +281,10 @@
     function related(x,p){
       // Deliberately narrow fallbacks; never advertise unlisted service providers.
       const keys=p.words.map(w=>w.key);
+      // Especialidade e estoque permanecem sem confirmação.
+      if(/^(dentista infantil|odontopediatra|odontopediatria|dentista para criancas?)$/.test(p.base))return x.sub==="odontologia";
+      if(/^racoes (?:para |de )?(?:caes|gatos?|cachorros?|filhotes?)$/.test(p.base)||/^racao (?:para |de )?(?:cao|caes|gatos?|cachorros?|filhotes?)$/.test(p.base))return x.sub==="pet shop";
+      if(/^bolos? (?:de |para )?aniversario$/.test(p.base))return /confeitaria|padaria/.test(x.sub);
       // Fallback only for a single service intention; unrelated extra terms
       // must not return arbitrary stores.
       if(!keys.length||keys.some(k=>!k||k!==keys[0]))return false;

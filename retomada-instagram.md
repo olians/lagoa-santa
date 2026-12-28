@@ -1,16 +1,15 @@
 # Pesquisa de Instagram das 200 fichas
 
-Pausa em 22/12/2026. Das 130 fichas consultadas, 41 receberam Instagram e foto e 89 precisam de revisão. Faltam 70 primeiras consultas. Total pendente de publicação neste grupo: 159.
+Revisão em 27/12/2026. Das 131 fichas classificadas, 42 receberam Instagram e foto e 89 precisam de revisão. Restam 69 na primeira fila e 89 na segunda. Total pendente de publicação neste grupo: 158.
 
 **Retomar por Marble Factory** e seguir a primeira lista. Depois revisar a segunda, conferindo cidade, segmento, endereço ou contato. Em especial, há mais de um perfil para UniCesumar e Líder Pedras. O perfil de vagas do Mercadão Internacional não identifica o atendimento da loja. Uma busca sem resultado não comprova encerramento.
 
 Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade atual. Usar a foto real de cada perfil confirmado, incluir o arquivo no cache e conferir se o botão e o selo funcionam no celular e sem internet.
 
-## A pesquisar (70)
+## A pesquisar (69)
 
 - [Marble Factory](https://olians.github.io/lagoa-santa/#id=edc8ddcd-b574-454e-bac3-2d1b899a72b7) — Indústria e logística
 - [Marina Barros Estética Avançada](https://olians.github.io/lagoa-santa/#id=47fc0da6-3141-403e-8ce8-1bc4768a03ca) — Beleza e estética
-- [Megaloc](https://olians.github.io/lagoa-santa/#id=a546ceee-0d90-4128-b76e-dfd418215101) — Construção e manutenção
 - [Mérito Núcleo de Apoio Educacional](https://olians.github.io/lagoa-santa/#id=43c246b8-b652-4486-aa7b-22c17ab84ff0) — Educação
 - [MHV Contabilidade](https://olians.github.io/lagoa-santa/#id=389265ed-9059-4445-b41f-f1c895f60c01) — Serviços profissionais
 - [Millenium Informática](https://olians.github.io/lagoa-santa/#id=ae69e61b-9238-4d39-ad4f-c7f12abceec2) — Tecnologia e comunicação
@@ -171,7 +170,9 @@ Os links das fichas usam os IDs permanentes do catálogo. Manter a visibilidade 
 - [Madeireira da Cidade](https://olians.github.io/lagoa-santa/#id=8d03b503-c8a3-482b-9802-1938f4a69b34) — Construção e manutenção
 - [Madeireira Vila Real](https://olians.github.io/lagoa-santa/#id=4a4cae29-73aa-4232-8599-cdaa98d480a6) — Construção e manutenção
 
-## Publicadas nesta etapa (41)
+## Publicadas nesta etapa (42)
+
+- [Megaloc](https://olians.github.io/lagoa-santa/#id=a546ceee-0d90-4128-b76e-dfd418215101) — Construção e manutenção · [@megalocls](https://www.instagram.com/megalocls/)
 
 - [Academia Impacto](https://olians.github.io/lagoa-santa/#id=861feba9-99f3-4008-944d-bdf91d6c007a) — Saúde e bem-estar · [@impactolagoa](https://www.instagram.com/impactolagoa/)
 - [Academia Smart Fit - Lagoa Santa](https://olians.github.io/lagoa-santa/#id=f6da1ca2-e5d6-4ac7-bba2-5b151ae5e219) — Saúde e bem-estar · [@smartfitlagoasantaoficial](https://www.instagram.com/smartfitlagoasantaoficial/)
