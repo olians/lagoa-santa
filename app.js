@@ -383,7 +383,7 @@ const digitalPresenceIds = new Set(data.filter(d => {
   return d.capa === "capas/" + new URL(ig).pathname.split("/")[1] + ".svg";
 }).map(d => d.id));
 function reviewNote(d) {
-  const msg=[d.revisar_funcionamento?"Funcionamento a confirmar":"",d.revisar_unidade?"Unidade ou endereço a confirmar":""].filter(Boolean).join(" · ");
+  const msg=[d.confiabilidade==="Baixa"?"Dados cadastrais a confirmar":"",d.revisar_funcionamento?"Funcionamento a confirmar":"",d.revisar_unidade?"Unidade ou endereço a confirmar":""].filter(Boolean).join(" · ");
   return msg?'<small class="review-note">'+msg+'</small>':"";
 }
 function digitalPresenceBadge(d) {
@@ -880,11 +880,12 @@ function surprise() {
 function action(u, t) {
   const contact=t==="Ligar"&&/^tel:\+55\d{10,11}$/.test(u)||t==="E-mail"&&/^mailto:[^\s?@]+@[^\s?@]+$/.test(u);
   u=contact?u:safeUrl(u);
+  if(u&&!contact)t+=LagoaStorage.externalLinkWarning(u);
   return u
     ? '<a class="action" target="_blank" rel="noopener noreferrer" href="' +
         esc(u) +
         '">' +
-        t +
+        esc(t) +
         "</a>"
     : "";
 }
@@ -908,7 +909,7 @@ function fieldDetails(d) {
       '<small class="field-state">'+esc(e.label)+'</small>'+
       (typeof e.consultado_em==="string"?' · Consulta: '+esc(e.consultado_em.split("-").reverse().join("/")):'')+
       (e.revisar_em?' · Revisar até '+esc(e.revisar_em.split("-").reverse().join("/")):'')+
-      (source?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(source)+'">Fonte</a>':'')+
+      (source?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(source)+'">Fonte'+esc(LagoaStorage.externalLinkWarning(source))+'</a>':'')+
       (e.nota?'<small>'+esc(e.nota)+'</small>':'')+'</dd>';
   }).join("");
 }
@@ -1180,7 +1181,7 @@ $("info").onclick = () => {
       icon("plus") +
       ' Sugerir estabelecimento</button><button id="offlineMenu">Instalar e usar offline</button><button id="manageRequest">Solicitar correção, remoção ou atendimento LGPD</button><button id="altTheme">Alternar tema claro e escuro</button><button id="clearHist">' +
       icon("time") +
-      ' Apagar buscas recentes</button></div><h3>Perfil digital</h3><p>Indica apenas imagem e Instagram cadastrados. Não é autenticação pelo Instagram, certificação de qualidade, aprovação da Prefeitura, confirmação de funcionamento ou vínculo com a empresa. A presença digital não interfere na relevância. Escolha ordenar por relevância, proximidade ou A–Z.</p><div class="legal-links"><a href="./termos.html">Termos de uso</a><a href="./privacidade.html">Política de privacidade</a><a href="./solicitacao.html#tipo=privacidade">Atendimento de privacidade</a><a href="mailto:lagoasanta360@gmail.com">lagoasanta360@gmail.com</a></div><h3>Como explorar</h3><p>Escolha uma categoria ou pesquise um produto, um serviço ou um bairro. Números sobre os ícones indicam locais próximos. Amplie para separá-los. Em Camadas, escolha entre o mapa local e o mapa online.</p><p>A busca por produto também sugere estabelecimentos relacionados. Consulte a empresa para confirmar estoque, horário e endereço. Horários têm cobertura limitada. Ligue antes de sair.</p><details><summary>Fontes e privacidade</summary><p>Guia independente. Seleção atualizada em 22/12/2026. A ausência de uma empresa no guia não indica encerramento. Overture Maps Foundation, Places, 16/12/2026. Dados complementares do Turismo municipal e de canais comerciais. Posições aproximadas, confrontadas com malha e CNEFE do IBGE. Não houve confirmação presencial. Bairros são referências aproximadas.</p><p>Camada cartográfica adaptada de OpenStreetMap via Overture (ODbL), IBGE 2022 e ESA WorldCover via Overture (CC BY 4.0). Leaflet BSD. Meta, Microsoft, Uberall, Foursquare e AllThePlaces. Veja créditos no projeto.</p><p>Buscas e favoritos ficam neste navegador quando permitido. A localização é opcional e fica em memória. Links externos e o mapa online acessam outros serviços.</p></details>',
+      ' Apagar buscas recentes</button></div><h3>Imagens comerciais</h3><p>As fotos comerciais estão em revisão de direitos; ícones por categoria são ilustrativos. Quando disponível, o indicador Perfil digital significa imagem autorizada e Instagram cadastrado. Não é autenticação pelo Instagram, certificação de qualidade, aprovação da Prefeitura, confirmação de funcionamento ou vínculo com a empresa. A presença digital não interfere na relevância. Escolha ordenar por relevância, proximidade ou A–Z.</p><div class="legal-links"><a href="./termos.html">Termos de uso</a><a href="./privacidade.html">Política de privacidade</a><a href="./solicitacao.html#tipo=privacidade">Atendimento de privacidade</a><a href="mailto:lagoasanta360@gmail.com">lagoasanta360@gmail.com</a></div><h3>Como explorar</h3><p>Escolha uma categoria ou pesquise um produto, um serviço ou um bairro. Números sobre os ícones indicam locais próximos. Amplie para separá-los. Em Camadas, escolha entre o mapa local e o mapa online.</p><p>A busca por produto também sugere estabelecimentos relacionados. Consulte a empresa para confirmar estoque, horário e endereço. Horários têm cobertura limitada. Ligue antes de sair.</p><details><summary>Fontes e privacidade</summary><p>Guia independente. Seleção atualizada em 22/12/2026. A ausência de uma empresa no guia não indica encerramento. Overture Maps Foundation, Places, 16/12/2026. Dados complementares do Turismo municipal e de canais comerciais. Posições aproximadas, confrontadas com malha e CNEFE do IBGE. Não houve confirmação presencial. Bairros são referências aproximadas.</p><p>Camada cartográfica adaptada de OpenStreetMap via Overture (ODbL), IBGE 2022 e ESA WorldCover via Overture (CC BY 4.0). Leaflet BSD. Meta, Microsoft, Uberall, Foursquare e AllThePlaces. Veja créditos no projeto.</p><p>Buscas e favoritos ficam neste navegador quando permitido. A localização é opcional e fica em memória. Links externos e o mapa online acessam outros serviços.</p></details>',
   );
   $("altTheme").onclick = () => $("theme").click();
   $("offlineMenu").onclick = () => {$("box").close();$("pwaOpen").click();};

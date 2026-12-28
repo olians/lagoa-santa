@@ -6,3 +6,12 @@ test("URL comercial rejeita protocolos executáveis, credenciais, controles e ba
  assert.equal(safeUrl("https://example.org/a"),"https://example.org/a");
  assert.equal(safeUrl("http://example.org"),"http://example.org/");
 });
+
+test("Aviso de links informa riscos sem alterar o endereço original",()=>{
+ const {externalLinkWarning}=require("../storage");
+ assert.match(externalLinkWarning("http://example.org"),/HTTP/);
+ assert.match(externalLinkWarning("https://bit.ly/lago"),/encurtado/);
+ assert.match(externalLinkWarning("http://tinyurl.com/lago"),/HTTP.*encurtado/);
+ assert.equal(externalLinkWarning("https://example.org"),"");
+ assert.equal(externalLinkWarning("javascript:alert(1)"),"");
+});

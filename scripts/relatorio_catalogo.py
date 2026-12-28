@@ -26,6 +26,9 @@ ISSUES={
  'funcionamento_pendente':('alta','Situação operacional incerta','Fonte atual / contato autorizado'),
  'evidencia_vencida':('alta','Campo documentado precisa de revisão','Nova consulta à fonte'),
  'evidencia_data_futura':('alta','Data inconsistente','Revisar registro e data de consulta'),
+ 'confiabilidade_baixa':('alta','Dados legados de baixa confiança','Revisar unidade, contato e endereço em fonte oficial'),
+ 'website_http':('media','Link não garante conexão HTTPS','Verificar destino oficial e HTTPS antes de alterar'),
+ 'website_encurtado':('media','Destino não é imediatamente visível','Confirmar destino oficial, sem executar redirecionamento automaticamente'),
  'website_sem_evidencia':('media','Titularidade/disponibilidade HTTP não verificada','Visita manual à URL oficial'),
  'instagram_nao_perfil':('media','Link não é perfil comercial','Perfil oficial'),
  'sem_fonte_capa':('media','Origem visual não documentada por campo','Auditoria visual e licença'),
@@ -70,6 +73,11 @@ def analyse(records,as_of=None,root=ROOT):
             points.append(d)
             if field_state(d,'coordenadas',as_of)!='confirmado':add('ponto_aproximado',[i])
         if d.get('telefone') and field_state(d,'telefone',as_of)!='confirmado':add('telefone_nao_confirmado',[i])
+        if d.get('confiabilidade')=='Baixa':add('confiabilidade_baixa',[i])
+        if d.get('website'):
+            u=urlsplit(d['website'])
+            if u.scheme=='http':add('website_http',[i])
+            if (u.hostname or '').removeprefix('www.') in {'bit.ly','tinyurl.com','goo.gl','t.co','ow.ly','is.gd'}:add('website_encurtado',[i])
         if d.get('website') and field_state(d,'website',as_of)!='confirmado':add('website_sem_evidencia',[i])
         if not d.get('evidencias'):add('sem_evidencias',[i])
         for f,e in d.get('evidencias',{}).items():

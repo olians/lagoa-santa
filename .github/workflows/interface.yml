@@ -31,3 +31,4 @@ jobs:
           fi
       - run: node tests/ui-smoke.cjs
       - run: npm run test:accessibility
+      - run: node tests/run-browser.cjs
