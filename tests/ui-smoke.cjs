@@ -2,7 +2,7 @@
 const {chromium}=require("playwright");
 const http=require("node:http"),fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,"..");
-const mime={".js":"text/javascript",".css":"text/css",".html":"text/html",".json":"application/json",".geojson":"application/json",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",".woff2":"font/woff2",".woff":"font/woff"};
+const mime={".mp4":"video/mp4",".js":"text/javascript",".css":"text/css",".html":"text/html",".json":"application/json",".geojson":"application/json",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp",".woff2":"font/woff2",".woff":"font/woff"};
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,"http://localhost");
  const f=path.resolve(root,"."+decodeURIComponent(u.pathname==="/"?"/index.html":u.pathname));
@@ -15,6 +15,29 @@ async function run(){
  let browser;
  try {
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:["--no-sandbox"]});
+  {
+   const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:"block",reducedMotion:"no-preference"});
+   const videos=[];
+   page.on("request",r=>{if(r.url().endsWith(".mp4"))videos.push(r.url())});
+   let release;
+   const gate=new Promise(resolve=>{release=resolve});
+   await page.route("**/empresas.min.json",async route=>{await gate;await route.continue()});
+   await page.goto(url+"/",{waitUntil:"domcontentloaded"});
+   const mp4=await page.evaluate(()=>!!document.createElement("video").canPlayType('video/mp4; codecs="avc1.640028"'));
+   if(mp4){
+    await page.locator("#skipLago").click({timeout:6000});
+    await page.locator("#boot .lago-pulse.playing").waitFor({timeout:5000});
+    assert.ok(videos.some(v=>v.endsWith("/bussola.mp4")));
+   }
+   release();
+   await page.locator("#boot").waitFor({state:"detached"});
+   await page.locator("#fav").click();
+   if(mp4)await page.locator(".lago-route.playing").waitFor({timeout:3000});
+   await page.locator(".lago-fx").first().waitFor({state:"detached",timeout:4000});
+   assert.equal(await page.locator("body").getAttribute("data-screen"),"saved");
+   console.log("Motion: MP4 support",mp4);
+   await page.close();
+  }
   for(const [width,height] of [[320,700],[360,740],[390,844],[412,915],[768,1024],[1024,768],[1366,768],[1440,900],[1920,1080],[390,420]]){
    const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block",reducedMotion:"reduce"});
    const page=await context.newPage();const errors=[],requests=[];page.on("request",r=>requests.push(new URL(r.url()).pathname));
